@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copy-map-worker.mjs",
+    "prebuild": "node scripts/copy-map-worker.mjs",
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
@@ -10,6 +12,7 @@
     "postinstall": "prisma skills sync || exit 0"
   },
   "dependencies": {
+    "@maplibre/maplibre-gl-leaflet": "^0.1.4",
     "@prisma/client": "^5.22.0",
     "@serwist/next": "^9.5.12",
     "@serwist/precaching": "^9.5.12",
@@ -19,6 +22,7 @@
     "jose": "^6.2.12",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.47.0",
+    "maplibre-gl": "^6.15.0",
     "next": "16.3.5",
     "qrcode": "^1.5.4",
     "react": "19.2.8",

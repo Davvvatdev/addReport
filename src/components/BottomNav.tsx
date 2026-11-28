@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, List, Plus, UserRound, type LucideIcon } from 'lucide-react';
+import { Home, List, MapPinned, Plus, UserRound, type LucideIcon } from 'lucide-react';
 
 export default function BottomNav() {
   const pathname = usePathname();
@@ -14,6 +14,7 @@ export default function BottomNav() {
 
   const isHome = pathname === '/';
   const isList = pathname?.startsWith('/public/list') || pathname?.startsWith('/public/stats');
+  const isMap = pathname === '/map';
   const isProfile = pathname === '/profile';
 
   return (
@@ -30,6 +31,7 @@ export default function BottomNav() {
           <div className="glass flex h-[62px] flex-1 items-center gap-1 rounded-full p-1.5">
             <Tab href="/" label="خانه" icon={Home} active={isHome} />
             <Tab href="/public/list" label="گزارش‌ها" icon={List} active={!!isList} />
+            <Tab href="/map" label="نقشه" icon={MapPinned} active={isMap} />
             <Tab href="/profile" label="پروفایل" icon={UserRound} active={isProfile} />
           </div>
 
