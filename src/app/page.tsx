@@ -1,6 +1,8 @@
 import Link from 'next/link';
-import { BarChart3, ChevronLeft, CloudOff, FileText, Plus } from 'lucide-react';
+import { BarChart3, ChevronLeft, CloudOff, FileText, Plus, Radio, Zap } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
+import { getLiveCrowdingSummary } from '@/lib/crowding-server';
+import { CROWDING_MAP } from '@/lib/crowding';
 import { timeAgoFa, toFa } from '@/lib/format';
 import { Notice } from '@/components/ui';
 import CitizenHomeBanner from '@/components/CitizenHomeBanner';
@@ -16,23 +18,32 @@ const SEVERITY: Record<string, { label: string; cls: string }> = {
   high: { label: 'زیاد', cls: 'bg-rose-50 text-rose-800 ring-rose-200' },
 };
 
+const QUICK_SHORTCUTS = [
+  { href: '/report?issue=1-1&mode=metro', label: 'تأخیر قطار' },
+  { href: '/report?issue=3-1&mode=metro', label: 'خرابی پله‌برقی' },
+  { href: '/report?issue=3-3&mode=metro', label: 'گرما یا تهویه' },
+  { href: '/report?issue=1-6&mode=brt', label: 'تأخیر اتوبوس' },
+];
+
 export default async function Home() {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  const [reportsToday, totalReports, resolvedReports, sensitiveToday, latest, metroLines] = await Promise.all([
-    prisma.report.count({ where: { createdAt: { gte: today } } }),
-    prisma.report.count(),
-    prisma.report.count({ where: { status: 'resolved' } }),
-    prisma.report.count({ where: { createdAt: { gte: today }, subcategory: { isSensitive: true } } }),
-    prisma.report.findMany({
-      where: { subcategory: { isSensitive: false } },
-      orderBy: { createdAt: 'desc' },
-      take: 3,
-      include: { subcategory: true, station: true, line: true },
-    }),
-    prisma.line.findMany({ where: { mode: 'metro', color: { not: null } }, select: { color: true }, take: 5 }),
-  ]);
+  const [reportsToday, totalReports, resolvedReports, sensitiveToday, latest, metroLines, liveCrowding] =
+    await Promise.all([
+      prisma.report.count({ where: { createdAt: { gte: today } } }),
+      prisma.report.count(),
+      prisma.report.count({ where: { status: 'resolved' } }),
+      prisma.report.count({ where: { createdAt: { gte: today }, subcategory: { isSensitive: true } } }),
+      prisma.report.findMany({
+        where: { subcategory: { isSensitive: false } },
+        orderBy: { createdAt: 'desc' },
+        take: 3,
+        include: { subcategory: true, station: true, line: true },
+      }),
+      prisma.line.findMany({ where: { mode: 'metro', color: { not: null } }, select: { color: true }, take: 5 }),
+      getLiveCrowdingSummary(60),
+    ]);
 
   const lineColors = metroLines.map((l) => l.color as string);
   const routeColors = FALLBACK_LINE_COLORS.map((c, i) => lineColors[i] ?? c);
@@ -42,42 +53,128 @@ export default async function Home() {
       <div className="mx-auto flex w-full max-w-md flex-col gap-5">
         <TopGreetingHeader />
 
-        {/* هیرو: اقدام اصلی + وضعیت زنده */}
-        <section aria-labelledby="hero-title" className="relative overflow-hidden rounded-3xl bg-[#0b1530] p-5 text-white">
-          <MetroMotif colors={routeColors} />
+        {/* گروه اصلی: هیرو + میانبُرها + کارنامه */}
+        <div className="flex flex-col gap-3">
+          <section aria-labelledby="hero-title" className="relative overflow-hidden rounded-3xl bg-[#0b1530] p-5 text-white">
+            <MetroMotif colors={routeColors} />
 
-          <p className="relative flex items-center gap-2 text-xs font-bold text-sky-200">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 motion-safe:animate-ping" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-            </span>
-            دیده‌بان حمل‌ونقل عمومی تهران
-          </p>
-          <h1 id="hero-title" className="relative mt-3 text-[1.6rem] font-black leading-[1.45]">
-            امروز در مسیر،
-            <br />
-            چه چیزی درست کار نمی‌کرد؟
-          </h1>
-          <p className="relative mt-2 text-sm leading-7 text-slate-300">
-            چند ضربه، بدون نام — حتی وقتی اینترنت ندارید.
-          </p>
+            <p className="relative flex items-center gap-2 text-xs font-bold text-sky-200">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 motion-safe:animate-ping" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+              </span>
+              دیده‌بان حمل‌ونقل عمومی تهران
+            </p>
+            <h1 id="hero-title" className="relative mt-3 text-[1.6rem] font-black leading-[1.45]">
+              امروز در مسیر،
+              <br />
+              چه چیزی درست کار نمی‌کرد؟
+            </h1>
+            <p className="relative mt-2 text-sm leading-7 text-slate-300">
+              در ۳ ضربه، بدون نام — حتی وقتی اینترنت ندارید.
+            </p>
 
-          <Link
-            href="/report"
-            className="btn pressable relative mt-5 min-h-14 w-full bg-white text-base font-black text-blue-700 [--edge:#60a5fa] hover:bg-blue-50"
-          >
-            <Plus size={22} strokeWidth={2.8} aria-hidden />
-            ثبت گزارش جدید
-          </Link>
+            <div className="relative mt-5 flex flex-col gap-2.5">
+              <Link
+                href="/report"
+                className="btn pressable min-h-14 w-full bg-white text-base font-black text-blue-700 [--edge:#60a5fa] hover:bg-blue-50"
+              >
+                <Plus size={22} strokeWidth={2.8} aria-hidden />
+                ثبت گزارش جدید
+              </Link>
 
-          <dl className="relative mt-5 grid grid-cols-3 divide-x divide-white/10 rounded-2xl bg-white/[0.06] py-3 text-center ring-1 ring-white/10">
-            <HeroStat label="امروز" value={reportsToday} />
-            <HeroStat label="کل گزارش‌ها" value={totalReports} />
-            <HeroStat label="رفع‌شده" value={resolvedReports} />
-          </dl>
+              <Link
+                href="/crowd"
+                className="pressable flex min-h-12 w-full items-center justify-between gap-2 rounded-2xl border border-white/15 bg-white/10 px-4 text-sm font-extrabold text-white backdrop-blur-sm hover:bg-white/15"
+              >
+                <span className="flex items-center gap-2">
+                  <Radio size={17} className="text-emerald-300" aria-hidden />
+                  الان کجایی؟ شلوغی رو بگو
+                </span>
+                <ChevronLeft size={16} className="text-sky-200" aria-hidden />
+              </Link>
+            </div>
+
+            <dl className="relative mt-5 grid grid-cols-3 divide-x divide-white/10 rounded-2xl bg-white/[0.06] py-3 text-center ring-1 ring-white/10">
+              <HeroStat label="امروز" value={reportsToday} />
+              <HeroStat label="کل گزارش‌ها" value={totalReports} />
+              <HeroStat label="رفع‌شده" value={resolvedReports} />
+            </dl>
+          </section>
+
+          {/* میانبُرهای تک‌ضربه برای مشکلات پرتکرار */}
+          <section aria-label="میانبُر ثبت سریع" className="space-y-2">
+            <p className="flex items-center gap-1.5 px-1 text-xs font-black text-slate-600">
+              <Zap size={14} className="text-blue-600" aria-hidden />
+              ثبت سریع موارد پرتکرار
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {QUICK_SHORTCUTS.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="pressable flex min-h-11 items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 text-xs font-extrabold text-slate-800 shadow-sm shadow-slate-200/40 hover:border-blue-300 hover:bg-blue-50/40"
+                >
+                  <span>{item.label}</span>
+                  <ChevronLeft size={15} className="shrink-0 text-blue-600" aria-hidden />
+                </Link>
+              ))}
+            </div>
+          </section>
+
+          <CitizenHomeBanner />
+        </div>
+
+        {/* وضعیت زنده شلوغی خطوط */}
+        <section aria-labelledby="live-crowd-title" className="space-y-2.5">
+          <SectionHeader id="live-crowd-title" title="شلوغی زنده خطوط" href="/crowd" linkLabel="ثبت و مشاهده همه" />
+          {liveCrowding.length > 0 ? (
+            <ul className="flex flex-col gap-2">
+              {liveCrowding.slice(0, 3).map((item) => {
+                const info = CROWDING_MAP[item.level];
+                const shortName = item.lineName.split('(')[0].trim();
+                return (
+                  <li
+                    key={item.key}
+                    className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm shadow-slate-200/40"
+                  >
+                    <span
+                      aria-hidden
+                      className="h-9 w-1.5 shrink-0 rounded-full"
+                      style={{ background: item.lineColor ?? '#3b82f6' }}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-black text-slate-900">
+                        {shortName}
+                        {item.direction ? ` ← ${item.direction}` : ''}
+                      </p>
+                      <p className="mt-0.5 text-[11px] font-medium text-slate-500">
+                        {toFa(item.reportCount)} گزارش · {timeAgoFa(item.latestAt)}
+                      </p>
+                    </div>
+                    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ring-1 ${info.badgeCls}`}>
+                      <span className={`h-2 w-2 rounded-full ${info.dotCls}`} aria-hidden />
+                      {info.label}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <Link
+              href="/crowd"
+              className="pressable flex items-center justify-between gap-3 rounded-2xl border border-dashed border-slate-300 bg-white p-3.5 text-right hover:border-blue-300"
+            >
+              <div>
+                <p className="text-xs font-extrabold text-slate-800">توی قطار یا اتوبوسی؟</p>
+                <p className="mt-0.5 text-[11px] text-slate-500">با یک ضربه بگو الان خط چقدر شلوغه تا بقیه بدونن.</p>
+              </div>
+              <span className="shrink-0 rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-black text-blue-700">
+                ثبت شلوغی
+              </span>
+            </Link>
+          )}
         </section>
-
-        <CitizenHomeBanner />
 
         {sensitiveToday > 0 && (
           <Notice tone="danger" title={`${toFa(sensitiveToday)} گزارش امنیتی امروز`}>
@@ -89,9 +186,9 @@ export default async function Home() {
         <section aria-labelledby="latest-title" className="space-y-2.5">
           <SectionHeader id="latest-title" title="تازه‌ترین گزارش‌ها" href="/public/list" linkLabel="همه گزارش‌ها" />
           {latest.length > 0 ? (
-            <ol className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            <ol className="flex flex-col gap-3">
               {latest.map((r) => (
-                <li key={r.id} className="flex items-stretch gap-3 p-3.5">
+                <li key={r.id} className="flex items-stretch gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-200/40">
                   <span
                     aria-hidden
                     className="w-1 shrink-0 rounded-full"

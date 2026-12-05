@@ -102,27 +102,47 @@ model User {
 }
 
 model Line {
-  id      String   @id @default(uuid())
-  name    String
-  mode    String   // "metro" | "bus" | "brt"
-  color   String?
-  reports Report[]
+  id              String           @id @default(uuid())
+  name            String
+  mode            String           // "metro" | "bus" | "brt"
+  color           String?
+  reports         Report[]
+  crowdingReports CrowdingReport[]
 
   @@map("lines")
 }
 
 model Station {
-  id            String   @id @default(uuid())
-  name          String
-  lines         String   // JSON string of lines
-  lat           Float?
-  lng           Float?
-  isInterchange Boolean  @default(false)
-  sortOrder     Int      @default(0)
-  lineOrders    String   @default("{}")
-  reports       Report[]
+  id              String           @id @default(uuid())
+  name            String
+  lines           String           // JSON string of lines
+  lat             Float?
+  lng             Float?
+  isInterchange   Boolean          @default(false)
+  sortOrder       Int              @default(0)
+  lineOrders      String           @default("{}")
+  reports         Report[]
+  crowdingReports CrowdingReport[]
 
   @@map("stations")
+}
+
+model CrowdingReport {
+  id            String   @id @default(uuid())
+  createdAt     DateTime @default(now())
+  mode          String   // "metro" | "bus" | "brt"
+  lineId        String
+  stationId     String?
+  direction     String?
+  level         String   // "empty" | "normal" | "crowded" | "packed"
+  carPosition   String?  // "front" | "middle" | "back"
+  reporterToken String
+
+  line          Line     @relation(fields: [lineId], references: [id])
+  station       Station? @relation(fields: [stationId], references: [id])
+
+  @@index([lineId, createdAt])
+  @@map("crowding_reports")
 }
 
 model Category {

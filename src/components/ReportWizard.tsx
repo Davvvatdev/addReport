@@ -3,14 +3,14 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
-  ArrowRight, Camera, Check, ChevronLeft, Clock, CreditCard, Cog, Construction, Gift, Home, Loader2,
-  MapPin, Megaphone, Pencil, Phone, Search, ShieldAlert, ShieldCheck, Sparkles, Train, TramFront, Trophy, X,
+  ArrowRight, Camera, Check, ChevronLeft, Clock, CreditCard, Cog, Construction, Home, Loader2,
+  MapPin, Megaphone, Pencil, Phone, Search, ShieldAlert, ShieldCheck, Train, TramFront, X,
   ClipboardList,
   type LucideIcon,
 } from 'lucide-react';
 import { db, type OfflineReport } from '@/lib/db';
 import {
-  cachedMeta, compressImage, distanceKm, getReporterToken, hasConsented, loadMeta, setConsented,
+  cachedMeta, compressImage, distanceKm, getReporterToken, loadMeta, setConsented,
 } from '@/lib/client';
 import { normalizeFa, toFa, trackingCode } from '@/lib/format';
 import { REPORTS_CHANGED, sendReport, syncPending } from '@/lib/sync';
@@ -58,6 +58,7 @@ const WHEN: { id: string; label: string; minutes: number }[] = [
   { id: 'yesterday', label: 'دیروز', minutes: 1440 },
 ];
 const TRIP_KEY = 'trip_ctx_v1';
+const RECENT_STATIONS_KEY = 'recent_stations_v1';
 type TripContext = { riderType?: string; tripPurpose?: string; accessNeed?: string; gender?: string };
 const loadTrip = (): TripContext => {
   try { return JSON.parse(localStorage.getItem(TRIP_KEY) ?? '{}'); } catch { return {}; }
@@ -65,7 +66,39 @@ const loadTrip = (): TripContext => {
 const saveTrip = (t: TripContext) => {
   try { localStorage.setItem(TRIP_KEY, JSON.stringify(t)); } catch {}
 };
+const loadRecentStations = (): string[] => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(RECENT_STATIONS_KEY) ?? '[]');
+    return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string').slice(0, 3) : [];
+  } catch { return []; }
+};
+const pushRecentStation = (id: string): string[] => {
+  const next = [id, ...loadRecentStations().filter((x) => x !== id)].slice(0, 3);
+  try { localStorage.setItem(RECENT_STATIONS_KEY, JSON.stringify(next)); } catch {}
+  return next;
+};
 const GEO_MAX_KM = 1.5;
+
+const QUICK_ISSUE_IDS: Record<Mode, { id: string; label: string }[]> = {
+  metro: [
+    { id: '1-1', label: 'تأخیر یا نیامدن قطار' },
+    { id: '2-2', label: 'شلوغی بیش از حد واگن' },
+    { id: '3-1', label: 'خرابی پله‌برقی' },
+    { id: '3-3', label: 'هوای گرم یا سرد' },
+  ],
+  brt: [
+    { id: '1-6', label: 'تأخیر یا نیامدن اتوبوس' },
+    { id: '2-2', label: 'شلوغی بیش از حد اتوبوس' },
+    { id: '2-10', label: 'اتوبوس در ایستگاه نایستاد' },
+    { id: '3-3', label: 'تهویه یا گرما/سرما' },
+  ],
+  bus: [
+    { id: '1-6', label: 'تأخیر یا نیامدن اتوبوس' },
+    { id: '2-2', label: 'شلوغی بیش از حد' },
+    { id: '2-10', label: 'توقف نکردن در ایستگاه' },
+    { id: '3-3', label: 'تهویه نامناسب' },
+  ],
+};
 
 const clean = (title: string) => title.replace(/[\p{Extended_Pictographic}️]/gu, '').trim();
 
@@ -74,6 +107,7 @@ interface Done {
   result: SubmitResult | null;
   sensitive: boolean;
   stationId: string | null;
+  elapsedSec?: number;
   earnedReward?: {
     pointsEarned: number;
     newTotal: number;
@@ -83,7 +117,17 @@ interface Done {
 
 interface SimilarInfo { count: number; id: string; confirmations: number; createdAt: string; status: string }
 
-export default function ReportWizard({ initialStation, initialLine }: { initialStation?: string; initialLine?: string }) {
+export default function ReportWizard({
+  initialStation,
+  initialLine,
+  initialIssue,
+  initialMode,
+}: {
+  initialStation?: string;
+  initialLine?: string;
+  initialIssue?: string;
+  initialMode?: string;
+}) {
   const [meta, setMeta] = useState<Meta | null>(null);
   const [metaFailed, setMetaFailed] = useState(false);
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
@@ -103,15 +147,15 @@ export default function ReportWizard({ initialStation, initialLine }: { initialS
   const [impact, setImpact] = useState<Impact | null>(null);
   const [when, setWhen] = useState('now');
   const [trip, setTrip] = useState<TripContext>({});
-  const [agreed, setAgreed] = useState(false);
   const [description, setDescription] = useState('');
   const [photo, setPhoto] = useState<string | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
-  const [consented, setConsentedState] = useState(true);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<Done | null>(null);
+  const [recentStationIds, setRecentStationIds] = useState<string[]>([]);
+  const startedAtRef = useRef<number>(Date.now());
   const fileRef = useRef<HTMLInputElement>(null);
   const deepLinkApplied = useRef(false);
 
@@ -124,8 +168,9 @@ export default function ReportWizard({ initialStation, initialLine }: { initialS
     const cached = cachedMeta();
     /* eslint-disable react-hooks/set-state-in-effect */
     if (cached) setMeta(cached);
-    setConsentedState(hasConsented());
     setTrip(loadTrip());
+    setRecentStationIds(loadRecentStations());
+    startedAtRef.current = Date.now();
     /* eslint-enable react-hooks/set-state-in-effect */
     loadMeta().then((m) => (m ? setMeta(m) : !cached && setMetaFailed(true)));
   }, []);
@@ -140,24 +185,42 @@ export default function ReportWizard({ initialStation, initialLine }: { initialS
     );
   }, []);
 
-  // لینک/QR ایستگاه: /report?station=…&line=… خط و ایستگاه را از پیش انتخاب می‌کند
+  // لینک/QR ایستگاه یا میانبُر سریع صفحه اول: /report?station=…&line=…&issue=…&mode=…
   useEffect(() => {
-    if (!meta || !initialStation || deepLinkApplied.current) return;
+    if (!meta || deepLinkApplied.current) return;
+    if (!initialStation && !initialIssue && !initialMode) return;
     deepLinkApplied.current = true;
-    const st = meta.stations.find((s) => s.id === initialStation);
-    if (!st) return;
-    const ln =
-      meta.lines.find((l) => l.id === initialLine && st.lineIds.includes(l.id)) ??
-      meta.lines.find((l) => st.lineIds.includes(l.id));
     /* eslint-disable react-hooks/set-state-in-effect */
-    if (ln) {
-      setMode(ln.mode === 'bus' ? 'brt' : ln.mode);
-      setLineId(ln.id);
+    if (initialMode === 'metro' || initialMode === 'brt' || initialMode === 'bus') {
+      setMode(initialMode === 'bus' ? 'brt' : initialMode);
     }
-    setStationId(st.id);
-    if (ln && (initialLine || st.lineIds.length === 1)) setStep(2);
+    let preselectedIssue = false;
+    if (initialIssue) {
+      const matchedCat = meta.categories.find((c) => c.subcategories.some((s) => s.id === initialIssue));
+      if (matchedCat) {
+        setCategoryId(matchedCat.id);
+        setSubcategoryId(initialIssue);
+        preselectedIssue = true;
+      }
+    }
+    if (initialStation) {
+      const st = meta.stations.find((s) => s.id === initialStation);
+      if (st) {
+        const ln =
+          meta.lines.find((l) => l.id === initialLine && st.lineIds.includes(l.id)) ??
+          meta.lines.find((l) => st.lineIds.includes(l.id));
+        if (ln) {
+          setMode(ln.mode === 'bus' ? 'brt' : ln.mode);
+          setLineId(ln.id);
+        }
+        setStationId(st.id);
+        if (ln && (initialLine || st.lineIds.length === 1)) {
+          setStep(preselectedIssue ? 3 : 2);
+        }
+      }
+    }
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, [meta, initialStation, initialLine]);
+  }, [meta, initialStation, initialLine, initialIssue, initialMode]);
 
   // پیش از ثبت: اگر همین مشکل اخیراً در همین ایستگاه گزارش شده، پیشنهاد تأیید می‌دهیم
   useEffect(() => {
@@ -253,9 +316,19 @@ export default function ReportWizard({ initialStation, initialLine }: { initialS
   }, [meta, modeLines, lineId, query, coords]);
   const termini = line ? lineTermini(line.name) : [];
 
-  function pickStation(s: MetaStation | null) {
+  function pickStation(s: MetaStation | null, autoAdvance = false) {
     setStationId(s?.id ?? null);
-    if (s && !lineId && s.lineIds.length === 1) { setLineId(s.lineIds[0]); setDirection(null); }
+    if (s) {
+      setRecentStationIds(pushRecentStation(s.id));
+      const resolvedLine = lineId ?? (s.lineIds.length === 1 ? s.lineIds[0] : null);
+      if (resolvedLine && !lineId) {
+        setLineId(resolvedLine);
+        setDirection(null);
+      }
+      if (autoAdvance && resolvedLine) {
+        setStep(subcategoryId ? 3 : 2);
+      }
+    }
   }
 
   function updateTrip(key: keyof TripContext, value: string) {
@@ -266,9 +339,23 @@ export default function ReportWizard({ initialStation, initialLine }: { initialS
 
   function confirmNearest() {
     if (!nearest) return;
-    setMode('metro');
-    pickStation(nearest.station);
-    setStep(2);
+    const st = nearest.station;
+    const ln = meta?.lines.find((l) => st.lineIds.includes(l.id));
+    if (ln) setMode(ln.mode === 'bus' ? 'brt' : ln.mode);
+    pickStation(st, false);
+    setStep(subcategoryId ? 3 : 2);
+  }
+
+  function pickRecentStation(st: MetaStation) {
+    const ln = meta?.lines.find((l) => st.lineIds.includes(l.id));
+    if (ln) {
+      setMode(ln.mode === 'bus' ? 'brt' : ln.mode);
+      setLineId(ln.id);
+    }
+    setDirection(null);
+    setStationId(st.id);
+    setRecentStationIds(pushRecentStation(st.id));
+    setStep(subcategoryId ? 3 : 2);
   }
 
   async function onPhoto(file: File | undefined) {
@@ -338,11 +425,13 @@ export default function ReportWizard({ initialStation, initialLine }: { initialS
       reports: localReports,
     });
 
+    const elapsedSec = Math.max(1, Math.round((Date.now() - startedAtRef.current) / 1000));
     setDone({
       code: trackingCode(uuid),
       result,
       sensitive: subcategory.isSensitive,
       stationId,
+      elapsedSec,
       earnedReward: {
         pointsEarned: rewardInfo.pointsEarned,
         newTotal: rewardInfo.newTotal,
@@ -354,6 +443,7 @@ export default function ReportWizard({ initialStation, initialLine }: { initialS
   }
 
   function reset() {
+    startedAtRef.current = Date.now();
     setStep(1); setLineId(null); setStationId(null); setQuery(''); setCategoryId(null);
     setSubcategoryId(null); setSeverity('medium'); setDescription(''); setPhoto(null); setDone(null);
     setContext('in_station'); setError(null); setDirection(null); setImpact(null); setWhen('now');
@@ -417,6 +507,11 @@ export default function ReportWizard({ initialStation, initialLine }: { initialS
         </div>
         <div>
           <h1 className="text-2xl font-extrabold">ممنون، گزارش شما ثبت شد</h1>
+          {done.elapsedSec != null && (
+            <p className="mt-1 text-xs font-bold text-emerald-700">
+              ثبت‌شده در {toFa(done.elapsedSec)} ثانیه
+            </p>
+          )}
           {!result && (
             <Notice tone="warning" className="mt-2 text-right">
               ثبت شد — در انتظار ارسال. با اتصال به اینترنت خودکار ارسال می‌شود.
@@ -432,41 +527,11 @@ export default function ReportWizard({ initialStation, initialLine }: { initialS
           <p className="mt-1 text-xs text-slate-400">این کد را نگه دارید؛ در «پروفایل ← گزارش‌های من» هم هست.</p>
         </div>
 
-        {/* پاداش سکه و خدمات شهری */}
-        <div className="overflow-hidden rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 p-4 text-right text-white">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-amber-300">
-                <Trophy size={24} />
-              </span>
-              <div>
-                <p className="text-xs font-bold text-sky-100">پاداش مشارکت شهروندی</p>
-                <p className="text-base font-black">+{toFa(done.earnedReward?.pointsEarned ?? 50)} سکه دریافت کردید!</p>
-              </div>
-            </div>
-            <div className="text-left">
-              <p className="text-[10px] text-sky-100">موجودی کل:</p>
-              <p className="text-base font-black text-amber-300">{toFa(done.earnedReward?.newTotal ?? 1290)} سکه</p>
-            </div>
-          </div>
-
-          {done.earnedReward?.unlockedBadge && (
-            <div className="mt-3 flex items-center gap-2 rounded-xl bg-white/20 p-2.5 text-xs font-bold text-amber-200 backdrop-blur-sm">
-              <span className="text-lg">{done.earnedReward.unlockedBadge.icon}</span>
-              <span>نشان جدید باز شد: «{done.earnedReward.unlockedBadge.title}»</span>
-            </div>
-          )}
-
-          <div className="mt-3 flex items-center justify-between border-t border-white/20 pt-2.5 text-xs">
-            <span className="text-sky-100">سکه‌ها در نسخه آزمایشی نمایشی‌اند و هنوز قابل تبدیل نیستند</span>
-            <Link
-              href="/profile"
-              className="btn pressable shrink-0 gap-1 rounded-lg bg-white px-2.5 py-1 font-black text-blue-700 [--edge:#1e3a8a]"
-            >
-              <Gift size={13} />
-              <span>جوایز و خدمات شهری</span>
-            </Link>
-          </div>
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-right text-xs text-slate-600">
+          <span className="font-bold text-slate-800">گزارش بدون هویت در داده باز دیده‌بان منتشر شد.</span>
+          <Link href="/public/stats" className="shrink-0 font-black text-blue-700 underline underline-offset-4">
+            آمار عمومی
+          </Link>
         </div>
         {result?.stationWeekCount != null && result.stationName && !done.sensitive && (
           <Notice tone="info" className="text-right text-sm font-medium">
@@ -577,15 +642,6 @@ export default function ReportWizard({ initialStation, initialLine }: { initialS
             })}
           </div>
         </div>
-        <div className="notice notice-info items-center justify-between rounded-none border-b border-blue-100 px-4 py-1.5 text-[11px] font-bold">
-          <span className="flex items-center gap-1.5">
-            <Sparkles size={13} className="text-amber-500 shrink-0" />
-            ثبت این گزارش = ۵۰ سکه شهروندی (نمایشی)
-          </span>
-          <Link href="/profile" className="shrink-0 font-black text-blue-700 underline underline-offset-4">
-            مشاهده جوایز
-          </Link>
-        </div>
       </header>
 
       {/* ───────────── مرحله ۱: موقعیت ───────────── */}
@@ -603,6 +659,28 @@ export default function ReportWizard({ initialStation, initialLine }: { initialS
               </span>
               <span className="text-sm font-bold">همین‌جاست ←</span>
             </button>
+          )}
+
+          {recentStationIds.length > 0 && (
+            <section className="space-y-1.5">
+              <p className="text-xs font-bold text-slate-500">ایستگاه‌های اخیر شما (انتخاب با ۱ ضربه)</p>
+              <div className="flex flex-wrap gap-2">
+                {recentStationIds
+                  .map((id) => meta.stations.find((s) => s.id === id))
+                  .filter((s): s is MetaStation => Boolean(s))
+                  .map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => pickRecentStation(s)}
+                      className="pressable inline-flex min-h-10 items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50/70 px-3.5 text-xs font-extrabold text-blue-800 hover:bg-blue-100"
+                    >
+                      <MapPin size={13} aria-hidden />
+                      {s.name}
+                    </button>
+                  ))}
+              </div>
+            </section>
           )}
 
           <section className="space-y-2">
@@ -691,15 +769,16 @@ export default function ReportWizard({ initialStation, initialLine }: { initialS
                     <input
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
+                      onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'center', behavior: 'smooth' })}
                       placeholder="جستجوی ایستگاه…"
                       className="min-h-12 w-full rounded-xl border border-slate-200 bg-white pr-10 pl-3 text-base outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
                     />
                   </label>
-                  <ul className="mt-2 max-h-52 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200 bg-white">
+                  <ul className="mt-2 max-h-[min(13rem,38vh)] divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200 bg-white">
                     {stationList.map((s) => (
                       <li key={s.id}>
                         <button
-                          onClick={() => pickStation(stationId === s.id ? null : s)}
+                          onClick={() => pickStation(stationId === s.id ? null : s, stationId !== s.id)}
                           aria-pressed={stationId === s.id}
                           className={`flex min-h-11 w-full items-center justify-between gap-3 px-3 text-right text-sm ${stationId === s.id ? 'bg-blue-50 font-bold text-blue-700' : 'text-slate-700'}`}
                         >
@@ -786,9 +865,35 @@ export default function ReportWizard({ initialStation, initialLine }: { initialS
 
       {/* ───────────── مرحله ۲: مشکل ───────────── */}
       {step === 2 && (
-        <div className="flex flex-1 flex-col gap-3 p-4">
+        <div className="flex flex-1 flex-col gap-4 p-4">
           {!category ? (
-            <div className="grid grid-cols-2 gap-3">
+            <>
+              <section className="space-y-2">
+                <p className="text-xs font-black text-slate-600">انتخاب سریع موارد پرتکرار</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {QUICK_ISSUE_IDS[mode].map((q) => {
+                    const matchedCat = categories.find((c) => c.subcategories.some((s) => s.id === q.id));
+                    if (!matchedCat) return null;
+                    return (
+                      <button
+                        key={q.id}
+                        type="button"
+                        onClick={() => {
+                          setCategoryId(matchedCat.id);
+                          setSubcategoryId(q.id);
+                          setStep(3);
+                        }}
+                        className="pressable flex min-h-12 items-center justify-between gap-2 rounded-2xl border border-blue-200 bg-blue-50/70 px-3 py-2 text-right text-xs font-extrabold text-blue-900 hover:bg-blue-100"
+                      >
+                        <span className="leading-5">{q.label}</span>
+                        <ChevronLeft size={15} className="shrink-0 text-blue-600" aria-hidden />
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <div className="grid grid-cols-2 gap-3">
               {categories.map((c) => {
                 const Icon = CATEGORY_ICONS[c.id] ?? Pencil;
                 const style = CATEGORY_STYLES[c.id] ?? { bg: 'bg-white', border: 'border-slate-200', edge: '[--edge:#cbd5e1]', iconBg: 'bg-blue-50', iconColor: 'text-blue-600' };
@@ -810,6 +915,7 @@ export default function ReportWizard({ initialStation, initialLine }: { initialS
                 );
               })}
             </div>
+            </>
           ) : (
             <ul className="space-y-2">
               {category.subcategories.map((s) => (
@@ -969,20 +1075,15 @@ export default function ReportWizard({ initialStation, initialLine }: { initialS
             </div>
           </details>
 
-          {!consented && (
-            <label className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-xs leading-6 text-slate-600">
-              <input id="consent" type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-blue-600" />
-              <span>
-                می‌پذیرم که گزارشم بدون اطلاعات هویتی منتشر و برای بهبود خدمات حمل‌ونقل تحلیل شود. هر زمان بخواهم می‌توانم همه گزارش‌هایم را حذف کنم.{' '}
-                <Link href="/privacy" className="font-bold text-blue-700 underline underline-offset-4">حریم خصوصی</Link>
-              </span>
-            </label>
-          )}
+          <p className="text-center text-[11px] leading-5 text-slate-500">
+            با ثبت گزارش، انتشار بدون هویت آن را می‌پذیرید ·{' '}
+            <Link href="/privacy" className="font-bold text-blue-700 underline underline-offset-4">حریم خصوصی</Link>
+          </p>
           {error && <Notice tone="danger" role="alert" className="text-sm">{error}</Notice>}
 
           <button
             onClick={submit}
-            disabled={submitting || photoBusy || (isOther && !description.trim()) || (!consented && !agreed)}
+            disabled={submitting || photoBusy || (isOther && !description.trim())}
             className="btn btn-primary pressable mt-auto min-h-16 gap-2 text-xl font-extrabold"
           >
             {submitting ? <Loader2 className="animate-spin" /> : 'ثبت'}

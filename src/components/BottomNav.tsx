@@ -27,7 +27,7 @@ export default function BottomNav() {
         aria-label="ناوبری اصلی"
         className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       >
-        <div className="pointer-events-auto mx-auto flex max-w-md items-center gap-3">
+        <div className={`pointer-events-auto mx-auto flex max-w-md items-center ${isHome ? '' : 'gap-3'}`}>
           <div className="glass flex h-[62px] flex-1 items-center gap-1 rounded-full p-1.5">
             <Tab href="/" label="خانه" icon={Home} active={isHome} />
             <Tab href="/public/list" label="گزارش‌ها" icon={List} active={!!isList} />
@@ -35,13 +35,15 @@ export default function BottomNav() {
             <Tab href="/profile" label="پروفایل" icon={UserRound} active={isProfile} />
           </div>
 
-          <Link
-            href="/report"
-            aria-label="ثبت گزارش جدید"
-            className="glass glass-tint group flex h-[62px] w-[62px] shrink-0 items-center justify-center rounded-full text-white transition-transform active:scale-90"
-          >
-            <Plus size={28} strokeWidth={2.6} aria-hidden className="transition-transform duration-300 group-hover:rotate-90" />
-          </Link>
+          {!isHome && (
+            <Link
+              href="/report"
+              aria-label="ثبت گزارش جدید"
+              className="glass glass-tint group flex h-[62px] w-[62px] shrink-0 items-center justify-center rounded-full text-white transition-transform active:scale-90"
+            >
+              <Plus size={28} strokeWidth={2.6} aria-hidden className="transition-transform duration-300 group-hover:rotate-90" />
+            </Link>
+          )}
         </div>
       </nav>
     </>
