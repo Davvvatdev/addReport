@@ -81,7 +81,7 @@ export default function TopGreetingHeader() {
           alt="دیده‌بان حمل‌ونقل تهران"
           width={38}
           height={38}
-          className="h-9 w-9 object-contain mix-blend-multiply"
+          className="h-9 w-9 object-contain"
           priority
         />
       </div>

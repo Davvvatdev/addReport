@@ -2,8 +2,8 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { BarChart3, ChevronLeft, Eye, FileText, ShieldAlert } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
-import { getLiveCrowdingSummary } from '@/lib/crowding-server';
-import { CROWD_COLORS, CROWDING_MAP } from '@/lib/crowding';
+import { getCrowdingBoard } from '@/lib/crowding-server';
+import { CROWD_COLORS, CROWDING_MAP, lineHeadline } from '@/lib/crowding';
 import { timeAgoFa, toFa } from '@/lib/format';
 import { statusCls, STATUS_LABEL } from '@/lib/report-meta';
 import HomeStatusPill from '@/components/home/HomeStatusPill';
@@ -19,7 +19,7 @@ export default async function Home() {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  const [reportsToday, totalReports, resolvedReports, sensitiveToday, latest, metroLines, liveCrowding] =
+  const [reportsToday, totalReports, resolvedReports, sensitiveToday, latest, metroLines, crowdBoard] =
     await Promise.all([
       prisma.report.count({ where: { createdAt: { gte: today } } }),
       prisma.report.count(),
@@ -32,12 +32,18 @@ export default async function Home() {
         include: { subcategory: true, station: true, line: true, _count: { select: { confirmations: true } } },
       }),
       prisma.line.findMany({ where: { mode: 'metro', color: { not: null } }, select: { color: true }, take: 5 }),
-      getLiveCrowdingSummary(60),
+      getCrowdingBoard(),
     ]);
 
   const lineColors = metroLines.map((l) => l.color as string);
   const routeColors = FALLBACK_LINE_COLORS.map((c, i) => lineColors[i] ?? c);
   const resolvedPct = totalReports > 0 ? Math.round((resolvedReports / totalReports) * 100) : 0;
+  // شلوغ‌ترین خطوطی که الان گزارش زنده دارند
+  const liveCrowding = crowdBoard
+    .map((line) => ({ line, head: lineHeadline(line) }))
+    .filter((x) => x.head)
+    .sort((a, b) => b.head!.score - a.head!.score)
+    .slice(0, 4);
 
   return (
     <main className="app-bg relative isolate min-h-screen overflow-x-clip text-slate-900">
@@ -46,9 +52,7 @@ export default async function Home() {
         title="دیده‌بان"
         eyebrow="حمل‌ونقل عمومی تهران"
         leading={
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#fff] p-1 ring-1 ring-slate-200">
-            <Image src="/assets/logo.png" alt="" width={32} height={32} className="h-8 w-8 object-contain" priority />
-          </span>
+          <Image src="/icons/icon.svg" alt="" width={40} height={40} className="h-10 w-10 shrink-0 drop-shadow-[0_4px_10px_rgb(37_99_235_/_0.35)]" priority />
         }
         action={<HomeStatusPill />}
       />
@@ -57,12 +61,9 @@ export default async function Home() {
 
       <div className={`${PAGE_BODY} flex flex-col gap-6`}>
 
-        {/* ایستگاه + کاشی‌های یک‌ضربه */}
-        <HomeQuickReport />
-
         {/* شلوغی: ثبت یک‌ضربه + وضعیت زنده */}
         <section aria-labelledby="live-crowd-title" className="flex flex-col gap-3">
-          <HomeCrowdTap />
+          <HomeCrowdTap board={crowdBoard} />
 
           <div className="mt-1 flex items-center justify-between">
             <h2 id="live-crowd-title" className="flex items-center gap-2 text-sm font-black">
@@ -70,53 +71,58 @@ export default async function Home() {
                 <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 motion-safe:animate-ping" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
               </span>
-              شلوغی زنده · ۶۰ دقیقه اخیر
+              شلوغی زنده خطوط
             </h2>
             <DarkLink href="/crowd">همه خطوط</DarkLink>
           </div>
 
           {liveCrowding.length > 0 ? (
             <ul className="flex flex-col gap-2">
-              {liveCrowding.slice(0, 4).map((item) => {
-                const info = CROWDING_MAP[item.level];
-                const color = CROWD_COLORS[item.level];
-                const lineName = item.lineName.split('(')[0].trim();
-                const badge = lineName.replace(/^خط\s*/, '');
+              {liveCrowding.map(({ line, head }) => {
+                const info = CROWDING_MAP[head!.level];
+                const color = CROWD_COLORS[head!.level];
+                const badge = line.shortName.replace(/^خط\s*/, '');
                 return (
-                  <li key={item.key} className="flex items-center gap-3 rounded-2xl glass-frame ring-1 ring-slate-200/70 shadow-sm shadow-slate-200/40 px-3 py-2.5">
-                    <span
-                      className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-lg px-1.5 text-[11px] font-black text-[#070d1f]"
-                      style={{ background: item.lineColor ?? '#38bdf8' }}
-                      aria-hidden
-                    >
-                      {badge.length <= 4 ? badge : badge.slice(0, 3)}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-bold">
-                        {item.direction ? `${lineName} · به سمت ${item.direction}` : lineName}
-                      </p>
-                      <p className="mt-0.5 text-[10.5px] text-slate-500">
-                        {toFa(item.reportCount)} گزارش · {timeAgoFa(item.latestAt)}
-                      </p>
-                    </div>
-                    <span className="flex shrink-0 items-center gap-2">
-                      <span className="text-[11px] font-black" style={{ color }}>{info.label}</span>
-                      <span className="flex gap-0.5" aria-hidden>
-                        {[1, 2, 3, 4].map((i) => (
-                          <span key={i} className="h-4 w-1.5 rounded-full" style={{ background: i <= info.score ? color : 'var(--color-slate-200)' }} />
-                        ))}
+                  <li key={line.lineId}>
+                    <Link href="/crowd" className="flex items-center gap-3 rounded-2xl glass-frame px-3 py-2.5">
+                      <span
+                        className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-lg px-1.5 text-[11px] font-black text-[#070d1f]"
+                        style={{ background: line.color ?? '#38bdf8' }}
+                        aria-hidden
+                      >
+                        {badge.length <= 4 ? badge : badge.slice(0, 3)}
                       </span>
-                    </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-bold">
+                          {head!.direction ? `${line.shortName} · به سمت ${head!.direction}` : line.shortName}
+                        </p>
+                        <p className="mt-0.5 text-[10.5px] text-slate-500">
+                          {toFa(head!.reporters)} مسافر · {timeAgoFa(head!.latestAt)}
+                          {head!.confidence === 'low' && ' · اطمینان کم'}
+                        </p>
+                      </div>
+                      <span className="flex shrink-0 items-center gap-2">
+                        <span className="text-[11px] font-black" style={{ color }}>{info.label}</span>
+                        <span className="flex items-end gap-0.5" aria-hidden>
+                          {[1, 2, 3, 4].map((i) => (
+                            <span key={i} className="w-1.5 rounded-full" style={{ height: 4 + i * 3, background: i <= info.score ? color : 'var(--color-slate-200)' }} />
+                          ))}
+                        </span>
+                      </span>
+                    </Link>
                   </li>
                 );
               })}
             </ul>
           ) : (
-            <p className="rounded-2xl glass-frame p-3 text-center text-[11px] text-slate-500 ring-1 ring-slate-200/70">
-              در یک ساعت اخیر گزارش شلوغی‌ای ثبت نشده — اولین نفر باش.
+            <p className="rounded-2xl glass-frame p-3 text-center text-[11px] text-slate-500">
+              در ۴۵ دقیقه اخیر گزارش شلوغی‌ای ثبت نشده — اولین نفر باش.
             </p>
           )}
         </section>
+
+        {/* ایستگاه + کاشی‌های یک‌ضربه */}
+        <HomeQuickReport />
 
         {sensitiveToday > 0 && (
           <div className="flex items-start gap-3 rounded-2xl bg-rose-50 p-3 ring-1 ring-rose-200">

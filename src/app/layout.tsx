@@ -17,8 +17,9 @@ export const metadata: Metadata = {
   description: "سامانه ثبت تجربه مسافران حمل‌ونقل عمومی تهران",
   manifest: "/manifest.json",
   icons: {
-    icon: "/assets/logo.png",
-    apple: "/assets/logo.png",
+    // favicon.ico از src/app خودکار اضافه می‌شود
+    icon: [{ url: "/icons/favicon.svg", type: "image/svg+xml" }],
+    apple: "/icons/apple-touch-icon.png",
   },
 };
 
