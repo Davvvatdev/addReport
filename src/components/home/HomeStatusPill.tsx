@@ -34,7 +34,7 @@ export default function HomeStatusPill() {
 
   if (!online) {
     return (
-      <span role="status" className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/10 px-3 py-1 text-[11px] font-bold text-amber-300 ring-1 ring-amber-300/30">
+      <span role="status" className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-800 ring-1 ring-amber-200">
         <CloudOff size={12} aria-hidden />
         {pending > 0 ? `آفلاین · ${toFa(pending)} در صف` : 'آفلاین · ذخیره روی گوشی'}
       </span>
@@ -42,7 +42,7 @@ export default function HomeStatusPill() {
   }
 
   return (
-    <span role="status" className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/10 px-3 py-1 text-[11px] font-bold text-emerald-300 ring-1 ring-emerald-300/30">
+    <span role="status" className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200">
       <Wifi size={12} aria-hidden />
       {pending > 0 ? `در حال ارسال ${toFa(pending)} گزارش` : 'آنلاین'}
     </span>

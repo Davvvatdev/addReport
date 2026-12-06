@@ -7,7 +7,7 @@ import 'leaflet/dist/leaflet.css';
 import { formatJalali, toFa } from '@/lib/format';
 import { severityCls, severityLabel, statusCls, statusLabel } from '@/lib/report-meta';
 import BaseLayer from './BaseLayer';
-import { MAP_LAND_COLOR } from './basemap';
+import { mapLandColor } from './basemap';
 import { SEVERITY_COLOR } from './colors';
 import type { LatLng, MapPoint } from './types';
 
@@ -52,7 +52,7 @@ export default function LeafletMap({ exact, approx }: { exact: MapPoint[]; appro
   );
 
   return (
-    <MapContainer center={TEHRAN} zoom={11} zoomControl={false} maxZoom={19} preferCanvas style={{ background: MAP_LAND_COLOR }} className="absolute inset-0 h-full w-full">
+    <MapContainer center={TEHRAN} zoom={11} zoomControl={false} maxZoom={19} preferCanvas style={{ background: mapLandColor() }} className="absolute inset-0 h-full w-full">
       <BaseLayer />
       <ZoomControl position="topleft" />
       <FitBounds positions={positions} />

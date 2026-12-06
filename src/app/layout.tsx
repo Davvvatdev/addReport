@@ -3,6 +3,7 @@ import { Vazirmatn } from "next/font/google";
 import "./globals.css";
 import SyncManager from "@/components/SyncManager";
 import BottomNav from "@/components/BottomNav";
+import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 
 const vazirmatn = Vazirmatn({
   variable: "--font-vazirmatn",
@@ -28,7 +29,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="fa"
       dir="rtl"
       className={`${vazirmatn.variable} h-full antialiased font-sans`}
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col bg-gray-50 text-slate-900">
         {children}
         <SyncManager />

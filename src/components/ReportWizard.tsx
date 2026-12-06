@@ -48,7 +48,7 @@ const SEVERITIES: { id: Severity; label: string; activeCls: string; inactiveCls:
   { id: 'low', label: 'کم', activeCls: 'border-emerald-500 bg-emerald-500 text-white font-black [--edge:#047857]', inactiveCls: 'border-emerald-200 bg-white text-emerald-800 font-bold [--edge:#6ee7b7]' },
   { id: 'medium', label: 'متوسط', activeCls: 'border-amber-500 bg-amber-500 text-white font-black [--edge:#b45309]', inactiveCls: 'border-amber-200 bg-white text-amber-800 font-bold [--edge:#fcd34d]' },
   { id: 'high', label: 'زیاد', activeCls: 'border-rose-500 bg-rose-500 text-white font-black [--edge:#be123c]', inactiveCls: 'border-rose-200 bg-white text-rose-800 font-bold [--edge:#fda4af]' },
-  { id: 'critical', label: 'بحرانی', activeCls: 'border-red-800 bg-red-800 text-white font-black [--edge:#450a0a]', inactiveCls: 'border-red-300 bg-white text-red-900 font-bold [--edge:#fca5a5]' },
+  { id: 'critical', label: 'بحرانی', activeCls: 'border-[#991b1b] bg-[#991b1b] text-white font-black [--edge:#450a0a]', inactiveCls: 'border-red-300 bg-white text-red-900 font-bold [--edge:#fca5a5]' },
 ];
 const WHEN: { id: string; label: string; minutes: number }[] = [
   { id: 'now', label: 'همین الان', minutes: 0 },

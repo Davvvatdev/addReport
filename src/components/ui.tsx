@@ -22,13 +22,13 @@ export function AppHeader({
   hideBack?: boolean;
 }) {
   return (
-    <header className={`sticky top-0 z-20 border-b px-4 py-3 backdrop-blur ${dark ? 'border-slate-800 bg-slate-950/95 text-white' : 'border-slate-200 bg-white/90 text-slate-950'}`}>
+    <header className={`sticky top-0 z-20 border-b px-4 py-3 backdrop-blur ${dark ? 'border-[#1e293b] bg-[#020617]/95 text-white' : 'border-slate-200 bg-white/90 text-slate-950'}`}>
       <div className="mx-auto flex w-full max-w-6xl items-center gap-3">
         {!hideBack && (
           <Link
             href={backHref}
             aria-label="بازگشت"
-            className={`tap flex w-11 shrink-0 items-center justify-center rounded-2xl transition ${dark ? 'text-slate-200 active:bg-white/10' : 'text-slate-600 active:bg-slate-100'}`}
+            className={`tap flex w-11 shrink-0 items-center justify-center rounded-2xl transition ${dark ? 'text-[#e2e8f0] active:bg-white/10' : 'text-slate-600 active:bg-slate-100'}`}
           >
             <ArrowRight size={21} />
           </Link>
@@ -39,7 +39,7 @@ export function AppHeader({
           </span>
         )}
         <div className="min-w-0 flex-1">
-          {eyebrow && <p className={`text-xs font-bold ${dark ? 'text-slate-400' : 'text-slate-500'}`}>{eyebrow}</p>}
+          {eyebrow && <p className={`text-xs font-bold ${dark ? 'text-[#94a3b8]' : 'text-slate-500'}`}>{eyebrow}</p>}
           <h1 className="truncate text-lg font-extrabold">{title}</h1>
         </div>
         {action}

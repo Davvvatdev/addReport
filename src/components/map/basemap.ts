@@ -3,7 +3,7 @@
 import L from 'leaflet';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
-const COLORS = {
+const LIGHT = {
   land: '#e9e0da',
   green: '#b8cf78',
   water: '#84bde9',
@@ -11,7 +11,23 @@ const COLORS = {
   casing: '#dcd3ca',
   label: '#5f5f5f',
 };
-export const MAP_LAND_COLOR = COLORS.land;
+// نسخه تیره، وقتی کاربر تم تیره را انتخاب کرده
+const DARK = {
+  land: '#0d1630',
+  green: '#0e1e2b',
+  water: '#16335a',
+  road: '#26324f',
+  casing: '#1a2440',
+  label: '#8391a7',
+};
+/** صفحه‌های ادمین با .theme-day روشن می‌مانند */
+const isDark = () =>
+  typeof document !== 'undefined' &&
+  document.documentElement.dataset.theme === 'dark' &&
+  !document.querySelector('.theme-day');
+let COLORS = LIGHT;
+export const MAP_LAND_COLOR = LIGHT.land;
+export const mapLandColor = () => (isDark() ? DARK.land : LIGHT.land);
 
 const LABEL_SIZE_SCALE = 1.43;
 
@@ -25,6 +41,7 @@ function scaleTextSize(size: any): any {
 }
 
 function applyDesign(style: any) {
+  COLORS = isDark() ? DARK : LIGHT;
   style.layers = style.layers.filter((l: any) => {
     if (l.type === 'symbol') return /^roadname/.test(l.id);
     return !/^(boundary|building)/.test(l.id) && !(l.type === 'fill' && /^landuse/.test(l.id));

@@ -245,7 +245,7 @@ export default function CrowdReporter({ initialLive }: { initialLive: LiveLineCr
                     aria-pressed={active}
                     className={`pressable flex min-h-10 items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-extrabold transition ${
                       active
-                        ? 'border-slate-900 bg-slate-900 text-white shadow-sm'
+                        ? 'border-blue-600 bg-blue-600 text-white shadow-sm'
                         : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-slate-300'
                     }`}
                   >
@@ -323,7 +323,7 @@ export default function CrowdReporter({ initialLive }: { initialLive: LiveLineCr
                           onClick={() => setCarPosition(active ? null : c.id)}
                           className={`min-h-10 rounded-xl border text-[11px] font-extrabold transition ${
                             active
-                              ? 'border-slate-900 bg-slate-900 text-white'
+                              ? 'border-blue-600 bg-blue-600 text-white'
                               : 'border-slate-200 bg-white text-slate-600'
                           }`}
                         >
@@ -405,7 +405,7 @@ export default function CrowdReporter({ initialLive }: { initialLive: LiveLineCr
               onClick={() => setFilterMode(id)}
               className={`rounded-full px-3 py-1 text-xs font-bold transition ${
                 filterMode === id
-                  ? 'bg-slate-900 text-white'
+                  ? 'bg-blue-600 text-white'
                   : 'border border-slate-200 bg-white text-slate-600'
               }`}
             >

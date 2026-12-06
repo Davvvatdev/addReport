@@ -38,6 +38,7 @@ import { db, OfflineReport } from '@/lib/db';
 import { getReporterToken } from '@/lib/client';
 import { statusCls, statusLabel } from '@/lib/report-meta';
 import type { StationScorecardItem } from '@/app/api/stations/scorecard/route';
+import ThemeToggle from '@/components/ThemeToggle';
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState<CitizenProfile | null>(null);
@@ -174,7 +175,7 @@ export default function ProfilePage() {
             <button
               onClick={() => setShowSettings(true)}
               className="tap btn btn-neutral pressable w-11 shrink-0"
-              aria-label="تنظیمات پروفایل"
+              aria-label="تنظیمات (تم و پروفایل)"
             >
               <Settings size={21} />
             </button>
@@ -521,12 +522,16 @@ export default function ProfilePage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
           <div className="w-full max-w-sm rounded-3xl border border-slate-100 bg-white p-6 shadow-2xl">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-black text-slate-900">تنظیمات پروفایل</h3>
+              <h3 className="text-lg font-black text-slate-900">تنظیمات</h3>
               <button onClick={() => setShowSettings(false)} aria-label="بستن" className="btn btn-neutral pressable h-8 w-8 rounded-lg">
                 <X size={18} />
               </button>
             </div>
             <div className="space-y-4">
+              <div>
+                <p className="mb-2 block text-xs font-bold text-slate-700">ظاهر اپ:</p>
+                <ThemeToggle />
+              </div>
               <div>
                 <label className="mb-2 block text-xs font-bold text-slate-700">نشان آواتار:</label>
                 <div className="grid grid-cols-4 gap-2">

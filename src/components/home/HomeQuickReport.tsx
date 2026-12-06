@@ -103,9 +103,9 @@ export default function HomeQuickReport() {
       {spot ? (
         <Link
           href={`/report?station=${encodeURIComponent(spot.station.id)}`}
-          className="pressable [--edge:rgb(255_255_255/0.07)] flex items-center gap-3 rounded-2xl bg-white/[0.06] p-3 ring-1 ring-white/10 backdrop-blur hover:bg-white/[0.09]"
+          className="pressable flex items-center gap-3 rounded-2xl bg-white ring-1 ring-slate-200/70 shadow-sm shadow-slate-200/40 p-3 hover:bg-slate-50"
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-400/15 text-sky-300">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
             <Navigation size={18} aria-hidden />
           </span>
           <span className="min-w-0 flex-1">
@@ -114,27 +114,27 @@ export default function HomeQuickReport() {
                 ? `الان اینجایی؟ · ${toFa(Math.max(50, Math.round((spot.km * 1000) / 10) * 10))} متر`
                 : 'آخرین ایستگاهی که گزارش دادی'}
             </span>
-            <span className="mt-0.5 flex items-center gap-1.5 text-base font-black text-white">
+            <span className="mt-0.5 flex items-center gap-1.5 text-base font-black text-slate-900">
               <span className="truncate">ایستگاه {spot.station.name}</span>
               {stationLines.slice(0, 3).map((l) => (
-                <span key={l.id} aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-white/20" style={{ background: l.color ?? '#94a3b8' }} />
+                <span key={l.id} aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-slate-200" style={{ background: l.color ?? '#94a3b8' }} />
               ))}
             </span>
           </span>
-          <ChevronLeft size={18} className="shrink-0 text-sky-300" aria-hidden />
+          <ChevronLeft size={18} className="shrink-0 text-blue-600" aria-hidden />
         </Link>
       ) : (
         <button
           type="button"
           onClick={locate}
           disabled={locating}
-          className="pressable [--edge:rgb(255_255_255/0.07)] flex items-center gap-3 rounded-2xl border border-dashed border-white/20 bg-white/[0.03] p-3 text-right hover:bg-white/[0.06]"
+          className="pressable flex items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-white/70 p-3 text-right hover:bg-white"
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-400/15 text-sky-300">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
             <LocateFixed size={18} className={locating ? 'animate-spin' : ''} aria-hidden />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-black text-white">
+            <span className="block text-sm font-black text-slate-900">
               {locating ? 'در حال پیدا کردن…' : 'نزدیک‌ترین ایستگاه را پیدا کن'}
             </span>
             <span className="mt-0.5 block text-[11px] text-slate-400">
@@ -146,9 +146,9 @@ export default function HomeQuickReport() {
 
       {/* «چی شده؟» — کاشی‌های یک‌ضربه */}
       <section aria-labelledby="quick-title">
-        <h2 id="quick-title" className="text-[26px] font-black leading-[1.35] text-white">
+        <h2 id="quick-title" className="text-[26px] font-black leading-[1.35] text-slate-900">
           چی شده؟
-          <span className="block text-sm font-bold text-slate-400">یک ضربه بزن، بقیه‌اش با ما — بدون نام، حتی آفلاین.</span>
+          <span className="block text-sm font-bold text-slate-500">یک ضربه بزن، بقیه‌اش با ما — بدون نام، حتی آفلاین.</span>
         </h2>
         <div className="mt-4 grid grid-cols-2 gap-2.5">
           {TILES.map((t, i) => {
