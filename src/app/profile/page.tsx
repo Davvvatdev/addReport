@@ -25,6 +25,7 @@ import {
   Shield,
   X,
   Zap,
+  UserRound,
 } from 'lucide-react';
 import { logout } from '@/app/actions/auth';
 import {
@@ -39,6 +40,8 @@ import { getReporterToken } from '@/lib/client';
 import { statusCls, statusLabel } from '@/lib/report-meta';
 import type { StationScorecardItem } from '@/app/api/stations/scorecard/route';
 import ThemeToggle from '@/components/ThemeToggle';
+import { AppHeader, PAGE_BODY } from '@/components/ui';
+import { GlassButton, GlassLink, GlassSegmented } from '@/components/glass';
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState<CitizenProfile | null>(null);
@@ -148,42 +151,32 @@ export default function ProfilePage() {
   };
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 pb-32 pt-4">
-      <div className="mx-auto flex w-full max-w-md flex-col gap-5">
-        <header className="flex items-center justify-between border-b border-slate-100 bg-white/80 pb-4 pt-1 backdrop-blur">
-          <div>
-            <p className="text-xs font-bold text-slate-500">دیده‌بان حمل‌ونقل تهران</p>
-            <h1 className="mt-0.5 text-2xl font-black tracking-normal text-slate-950">کارنامه شهروندی</h1>
-          </div>
-          <div className="flex items-center gap-2">
+    <main className="app-bg min-h-screen">
+      <AppHeader
+        hideBack
+        title="کارنامه شهروندی"
+        eyebrow="دیده‌بان حمل‌ونقل تهران"
+        icon={UserRound}
+        action={
+          <>
             {account === null && (
-              <Link href="/login" className="tap btn btn-secondary pressable px-3 py-2.5 text-xs">
-                <LogIn size={16} />
+              <GlassLink href="/login" tone="accent" icon={<LogIn size={16} />}>
                 ورود
-              </Link>
+              </GlassLink>
             )}
             {account && (
-              <button
-                onClick={() => logout()}
-                className="tap btn btn-neutral pressable px-3 py-2.5 text-xs"
-                title={`خروج از حساب ${account.username}`}
-              >
-                <LogOut size={16} />
-                خروج ({account.username})
-              </button>
+              <GlassButton onClick={() => logout()} title={`خروج از حساب ${account.username}`} icon={<LogOut size={16} />}>
+                خروج
+              </GlassButton>
             )}
-            <button
-              onClick={() => setShowSettings(true)}
-              className="tap btn btn-neutral pressable w-11 shrink-0"
-              aria-label="تنظیمات (تم و پروفایل)"
-            >
-              <Settings size={21} />
-            </button>
-          </div>
-        </header>
+            <GlassButton onClick={() => setShowSettings(true)} aria-label="تنظیمات (تم و پروفایل)" icon={<Settings size={19} />} />
+          </>
+        }
+      />
+      <div className={`${PAGE_BODY} flex flex-col gap-5 pb-32`}>
 
         {/* کارت هویت محلی */}
-        <section className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-200/40">
+        <section className="flex items-center gap-3 rounded-2xl border border-slate-200 glass-frame p-4 shadow-sm shadow-slate-200/40">
           <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-blue-100 bg-blue-50 text-2xl text-blue-600">
             <span>{profile.avatar}</span>
             <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-emerald-500 text-white shadow-sm">
@@ -201,7 +194,7 @@ export default function ProfilePage() {
 
         {/* آمار واقعی اثرگذاری */}
         <section className="grid grid-cols-3 gap-2.5">
-          <div className="flex min-h-[92px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white px-2 py-3 text-center shadow-sm">
+          <div className="flex min-h-[92px] flex-col items-center justify-center rounded-2xl border border-slate-200 glass-frame px-2 py-3 text-center shadow-sm">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
               <FilePenLine size={20} />
             </div>
@@ -209,7 +202,7 @@ export default function ProfilePage() {
             <span className="text-[11px] font-medium text-slate-500">گزارش‌های من</span>
           </div>
 
-          <div className="flex min-h-[92px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white px-2 py-3 text-center shadow-sm">
+          <div className="flex min-h-[92px] flex-col items-center justify-center rounded-2xl border border-slate-200 glass-frame px-2 py-3 text-center shadow-sm">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
               <Activity size={20} />
             </div>
@@ -217,7 +210,7 @@ export default function ProfilePage() {
             <span className="text-[11px] font-medium text-slate-500">منتشرشده</span>
           </div>
 
-          <div className="flex min-h-[92px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white px-2 py-3 text-center shadow-sm">
+          <div className="flex min-h-[92px] flex-col items-center justify-center rounded-2xl border border-slate-200 glass-frame px-2 py-3 text-center shadow-sm">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
               <CircleCheck size={20} />
             </div>
@@ -227,63 +220,44 @@ export default function ProfilePage() {
         </section>
 
         {/* تب‌ها: گزارش‌های من | کارنامه ایستگاه‌ها | نشان‌ها */}
-        <div className="flex rounded-2xl bg-slate-200/60 p-1 text-xs font-bold">
-          <button
-            onClick={() => setActiveTab('reports')}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 transition-all ${
-              activeTab === 'reports' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <History size={15} />
-            <span>گزارش‌های من</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('scorecard')}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 transition-all ${
-              activeTab === 'scorecard' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <BarChart3 size={15} />
-            <span>کارنامه ایستگاه‌ها</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('badges')}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 transition-all ${
-              activeTab === 'badges' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Award size={15} />
-            <span>نشان‌ها ({toFa(unlockedBadgesCount)})</span>
-          </button>
-        </div>
+        <GlassSegmented
+          label="بخش‌های پروفایل"
+          value={activeTab}
+          onValueChange={setActiveTab}
+          items={[
+            { value: 'reports', label: <span className="inline-flex items-center gap-1 text-xs font-bold"><History size={14} />گزارش‌های من</span> },
+            { value: 'scorecard', label: <span className="inline-flex items-center gap-1 text-xs font-bold"><BarChart3 size={14} />کارنامه</span> },
+            { value: 'badges', label: <span className="inline-flex items-center gap-1 text-xs font-bold"><Award size={14} />نشان‌ها ({toFa(unlockedBadgesCount)})</span> },
+          ]}
+        />
 
         {/* تب ۱: گزارش‌های من */}
         {activeTab === 'reports' && (
           <section className="space-y-3">
             <div className="flex items-center justify-between px-1">
               <h3 className="text-sm font-black text-slate-900">گزارش‌های ثبت‌شده با این گوشی</h3>
-              <Link href="/report" className="btn btn-secondary pressable rounded-xl px-3 py-1.5 text-xs">
+              <GlassLink href="/report" tone="accent" size="md">
                 + گزارش جدید
-              </Link>
+              </GlassLink>
             </div>
 
             {myReports.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-3xl border border-slate-200 bg-white p-8 text-center">
+              <div className="flex flex-col items-center justify-center rounded-3xl border border-slate-200 glass-frame p-8 text-center">
                 <span className="mb-2 text-3xl">📋</span>
                 <p className="font-bold text-slate-800">هنوز گزارشی ثبت نکرده‌اید</p>
                 <p className="mt-1 max-w-xs text-xs leading-5 text-slate-500">
                   هر گزارشی که ثبت کنید، وضعیت پیگیری و رفع شدنش همین‌جا نمایش داده می‌شود.
                 </p>
-                <Link href="/report" className="btn btn-primary pressable mt-4 rounded-xl px-5 py-2.5 text-xs font-black">
+                <GlassLink href="/report" tone="primary" className="mt-4">
                   ثبت اولین گزارش
-                </Link>
+                </GlassLink>
               </div>
             ) : (
               <div className="space-y-2.5">
                 {myReports.map((r, i) => (
                   <div
                     key={r.uuid || i}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5"
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 glass-frame p-3.5"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
@@ -321,26 +295,23 @@ export default function ProfilePage() {
               </div>
             )}
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 text-xs leading-6 text-slate-600">
+            <div className="rounded-2xl border border-slate-200 glass-frame p-4 text-xs leading-6 text-slate-600">
               <p className="font-extrabold text-slate-900">حذف داده‌های من</p>
               <p className="mt-1">همه گزارش‌هایی که با این گوشی ثبت کرده‌اید برای همیشه از سامانه و از همین گوشی پاک می‌شوند.</p>
               {deleteMsg && <p className="mt-2 font-bold text-slate-800">{deleteMsg}</p>}
               {confirmDelete ? (
                 <div className="mt-3 grid grid-cols-2 gap-2">
-                  <button onClick={deleteMyData} className="btn btn-danger pressable min-h-11 text-xs">
+                  <GlassButton onClick={deleteMyData} tone="danger" block>
                     بله، همه را حذف کن
-                  </button>
-                  <button onClick={() => setConfirmDelete(false)} className="btn btn-neutral pressable min-h-11 text-xs">
+                  </GlassButton>
+                  <GlassButton onClick={() => setConfirmDelete(false)} block>
                     انصراف
-                  </button>
+                  </GlassButton>
                 </div>
               ) : (
-                <button
-                  onClick={() => setConfirmDelete(true)}
-                  className="btn btn-neutral pressable mt-3 min-h-11 w-full text-xs text-rose-700"
-                >
+                <GlassButton onClick={() => setConfirmDelete(true)} tone="danger" block className="mt-3">
                   حذف همه گزارش‌های من
-                </button>
+                </GlassButton>
               )}
             </div>
           </section>
@@ -360,15 +331,15 @@ export default function ProfilePage() {
             </div>
 
             {scorecard === null ? (
-              <div className="h-32 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+              <div className="h-32 animate-pulse rounded-2xl border border-slate-200 glass-frame" />
             ) : scorecard.length === 0 ? (
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-xs text-slate-500">
+              <div className="rounded-2xl border border-slate-200 glass-frame p-6 text-center text-xs text-slate-500">
                 هنوز داده کافی برای ساخت کارنامه ایستگاه‌ها ثبت نشده است.
               </div>
             ) : (
               <ul className="space-y-2.5">
                 {scorecard.map((st) => (
-                  <li key={st.id} className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm shadow-slate-200/40">
+                  <li key={st.id} className="rounded-2xl border border-slate-200 glass-frame p-3.5 shadow-sm shadow-slate-200/40">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
                         <span
@@ -416,7 +387,7 @@ export default function ProfilePage() {
 
         {/* تب ۳: نشان‌های واقعی مشارکت */}
         {activeTab === 'badges' && (
-          <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <section className="space-y-3 rounded-2xl border border-slate-200 glass-frame p-4 shadow-sm">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-black text-slate-950">نشان‌های مشارکت</h3>
               <span className="text-xs font-bold text-blue-600">
@@ -458,7 +429,7 @@ export default function ProfilePage() {
         <section className="space-y-2">
           <Link
             href="/privacy"
-            className="pressable flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-3.5 hover:border-slate-300"
+            className="pressable flex items-center justify-between rounded-2xl border border-slate-200 glass-frame p-3.5 hover:border-slate-300"
           >
             <div className="flex items-center gap-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
@@ -474,7 +445,7 @@ export default function ProfilePage() {
 
           <Link
             href="/feedback"
-            className="pressable flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-3.5 hover:border-slate-300"
+            className="pressable flex items-center justify-between rounded-2xl border border-slate-200 glass-frame p-3.5 hover:border-slate-300"
           >
             <div className="flex items-center gap-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
@@ -493,7 +464,7 @@ export default function ProfilePage() {
       {/* مدال جزئیات نشان */}
       {selectedBadge && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm rounded-3xl border border-slate-100 bg-white p-6 text-center shadow-2xl">
+          <div className="w-full max-w-sm rounded-3xl border border-slate-100 glass-frame glass-strong p-6 text-center shadow-2xl">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-slate-200 bg-slate-100 text-3xl">
               {selectedBadge.icon}
             </div>
@@ -510,9 +481,9 @@ export default function ProfilePage() {
                 </span>
               )}
             </div>
-            <button onClick={() => setSelectedBadge(null)} className="btn btn-dark pressable mt-5 w-full py-3 text-xs font-black">
+            <GlassButton onClick={() => setSelectedBadge(null)} tone="primary" size="touch" block className="mt-5">
               بستن
-            </button>
+            </GlassButton>
           </div>
         </div>
       )}
@@ -520,12 +491,10 @@ export default function ProfilePage() {
       {/* مدال تنظیمات */}
       {showSettings && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm rounded-3xl border border-slate-100 bg-white p-6 shadow-2xl">
+          <div className="w-full max-w-sm rounded-3xl border border-slate-100 glass-frame glass-strong p-6 shadow-2xl">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-black text-slate-900">تنظیمات</h3>
-              <button onClick={() => setShowSettings(false)} aria-label="بستن" className="btn btn-neutral pressable h-8 w-8 rounded-lg">
-                <X size={18} />
-              </button>
+              <GlassButton onClick={() => setShowSettings(false)} aria-label="بستن" size="md" icon={<X size={18} />} />
             </div>
             <div className="space-y-4">
               <div>
@@ -559,12 +528,12 @@ export default function ProfilePage() {
                 />
               </div>
               <div className="flex gap-2 pt-2">
-                <button onClick={() => setShowSettings(false)} className="btn btn-neutral pressable flex-1 py-3 text-xs">
+                <GlassButton onClick={() => setShowSettings(false)} size="touch" className="flex-1">
                   انصراف
-                </button>
-                <button onClick={handleSaveProfile} className="btn btn-primary pressable flex-1 py-3 text-xs font-black">
+                </GlassButton>
+                <GlassButton onClick={handleSaveProfile} tone="primary" size="touch" className="flex-1">
                   ذخیره تغییرات
-                </button>
+                </GlassButton>
               </div>
             </div>
           </div>

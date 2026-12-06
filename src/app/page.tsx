@@ -7,6 +7,7 @@ import { CROWD_COLORS, CROWDING_MAP } from '@/lib/crowding';
 import { timeAgoFa, toFa } from '@/lib/format';
 import { statusCls, STATUS_LABEL } from '@/lib/report-meta';
 import HomeStatusPill from '@/components/home/HomeStatusPill';
+import { AppHeader, PAGE_BODY } from '@/components/ui';
 import HomeQuickReport from '@/components/home/HomeQuickReport';
 import HomeCrowdTap from '@/components/home/HomeCrowdTap';
 
@@ -39,24 +40,22 @@ export default async function Home() {
   const resolvedPct = totalReports > 0 ? Math.round((resolvedReports / totalReports) * 100) : 0;
 
   return (
-    <main className="relative isolate min-h-screen overflow-hidden app-bg px-4 pb-8 pt-4 text-slate-900">
+    <main className="app-bg relative isolate min-h-screen overflow-x-clip text-slate-900">
+      <AppHeader
+        hideBack
+        title="دیده‌بان"
+        eyebrow="حمل‌ونقل عمومی تهران"
+        leading={
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#fff] p-1 ring-1 ring-slate-200">
+            <Image src="/assets/logo.png" alt="" width={32} height={32} className="h-8 w-8 object-contain" priority />
+          </span>
+        }
+        action={<HomeStatusPill />}
+      />
       <MetroMotif colors={routeColors} />
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[460px] bg-gradient-to-b from-transparent via-[var(--background)]/70 to-[var(--background)]" />
 
-      <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-        {/* سربرگ */}
-        <header className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#fff] p-1">
-              <Image src="/assets/logo.png" alt="" width={32} height={32} className="h-8 w-8 object-contain" priority />
-            </span>
-            <div>
-              <h1 className="text-sm font-black leading-5">دیده‌بان</h1>
-              <p className="text-[11px] font-medium text-slate-400">حمل‌ونقل عمومی تهران</p>
-            </div>
-          </div>
-          <HomeStatusPill />
-        </header>
+      <div className={`${PAGE_BODY} flex flex-col gap-6`}>
 
         {/* ایستگاه + کاشی‌های یک‌ضربه */}
         <HomeQuickReport />
@@ -84,7 +83,7 @@ export default async function Home() {
                 const lineName = item.lineName.split('(')[0].trim();
                 const badge = lineName.replace(/^خط\s*/, '');
                 return (
-                  <li key={item.key} className="flex items-center gap-3 rounded-2xl bg-white ring-1 ring-slate-200/70 shadow-sm shadow-slate-200/40 px-3 py-2.5">
+                  <li key={item.key} className="flex items-center gap-3 rounded-2xl glass-frame ring-1 ring-slate-200/70 shadow-sm shadow-slate-200/40 px-3 py-2.5">
                     <span
                       className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-lg px-1.5 text-[11px] font-black text-[#070d1f]"
                       style={{ background: item.lineColor ?? '#38bdf8' }}
@@ -113,7 +112,7 @@ export default async function Home() {
               })}
             </ul>
           ) : (
-            <p className="rounded-2xl bg-white p-3 text-center text-[11px] text-slate-500 ring-1 ring-slate-200/70">
+            <p className="rounded-2xl glass-frame p-3 text-center text-[11px] text-slate-500 ring-1 ring-slate-200/70">
               در یک ساعت اخیر گزارش شلوغی‌ای ثبت نشده — اولین نفر باش.
             </p>
           )}
@@ -143,7 +142,7 @@ export default async function Home() {
                   <li key={r.id}>
                     <Link
                       href="/public/list"
-                      className="pressable flex items-center gap-3 rounded-2xl bg-white ring-1 ring-slate-200/70 shadow-sm shadow-slate-200/40 p-3 hover:bg-slate-50"
+                      className="pressable flex items-center gap-3 rounded-2xl glass-frame ring-1 ring-slate-200/70 shadow-sm shadow-slate-200/40 p-3 hover:bg-slate-50"
                     >
                       <span aria-hidden className="h-10 w-1.5 shrink-0 rounded-full" style={{ background: r.line?.color ?? '#475569' }} />
                       <span className="min-w-0 flex-1">
@@ -165,7 +164,7 @@ export default async function Home() {
               })}
             </ol>
           ) : (
-            <p className="rounded-2xl bg-white p-4 text-center text-xs text-slate-500 ring-1 ring-slate-200/70">
+            <p className="rounded-2xl glass-frame p-4 text-center text-xs text-slate-500 ring-1 ring-slate-200/70">
               هنوز گزارش عمومی‌ای ثبت نشده؛ اولین نفری باش که وضعیت مسیر را گزارش می‌کند.
             </p>
           )}
@@ -206,7 +205,7 @@ function DarkLink({ href, children }: { href: string; children: React.ReactNode 
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-white ring-1 ring-slate-200/70 shadow-sm shadow-slate-200/40 py-3">
+    <div className="rounded-2xl glass-frame ring-1 ring-slate-200/70 shadow-sm shadow-slate-200/40 py-3">
       <dd className="text-lg font-black tabular-nums">{value}</dd>
       <dt className="text-[10.5px] text-slate-500">{label}</dt>
     </div>
@@ -215,7 +214,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 function ToolLink({ href, icon: Icon, title, desc }: { href: string; icon: typeof FileText; title: string; desc: string }) {
   return (
-    <Link href={href} className="pressable flex items-center gap-2.5 rounded-2xl bg-white ring-1 ring-slate-200/70 shadow-sm shadow-slate-200/40 p-3 hover:bg-slate-50">
+    <Link href={href} className="pressable flex items-center gap-2.5 rounded-2xl glass-frame ring-1 ring-slate-200/70 shadow-sm shadow-slate-200/40 p-3 hover:bg-slate-50">
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
         <Icon size={18} aria-hidden />
       </span>

@@ -3,15 +3,17 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
-  ArrowRight, Camera, Check, ChevronLeft, Clock, CreditCard, Cog, Construction, Home, Loader2,
+  Camera, Check, ChevronLeft, Clock, CreditCard, Cog, Construction, Home, Loader2,
   MapPin, Megaphone, Pencil, Phone, Search, ShieldAlert, ShieldCheck, Train, TramFront, X,
   ClipboardList,
   type LucideIcon,
+  FilePenLine,
 } from 'lucide-react';
 import { db, type OfflineReport } from '@/lib/db';
 import {
   cachedMeta, compressImage, distanceKm, getReporterToken, loadMeta, setConsented,
 } from '@/lib/client';
+import { AppHeader } from '@/components/ui';
 import { normalizeFa, toFa, trackingCode } from '@/lib/format';
 import { REPORTS_CHANGED, sendReport, syncPending } from '@/lib/sync';
 import {
@@ -21,6 +23,7 @@ import {
 import { awardPointsForReport, Badge } from '@/lib/gamification';
 import { Notice } from '@/components/ui';
 import { ACCESS_NEEDS, GENDERS, IMPACTS, RIDER_TYPES, SEVERITY_HINT, TRIP_PURPOSES, lineTermini, statusLabel, type Impact } from '@/lib/report-meta';
+import { GlassButton, GlassLink, GlassSegmented } from '@/components/glass';
 
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
   '1': Clock, '2': Cog, '3': Construction, '4': ShieldAlert, '5': Megaphone, '6': CreditCard, '7': Pencil,
@@ -458,26 +461,29 @@ export default function ReportWizard({
 
   if (!meta) {
     return (
+      <>
+      <AppHeader title="ثبت گزارش" eyebrow="در حال آماده‌سازی…" icon={FilePenLine} />
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 p-6 text-center text-slate-500">
         {metaFailed ? (
           <>
             <p className="font-medium text-slate-700">برای بار اول به اینترنت نیاز است.</p>
             <p className="text-sm">پس از یک‌بار بارگذاری، ثبت گزارش بدون اینترنت هم کار می‌کند.</p>
-            <button onClick={() => location.reload()} className="btn btn-primary pressable mt-2 min-h-12 px-6">
+            <GlassButton onClick={() => location.reload()} tone="primary" size="touch" className="mt-2">
               تلاش دوباره
-            </button>
+            </GlassButton>
           </>
         ) : (
           <Loader2 className="animate-spin" />
         )}
       </div>
+      </>
     );
   }
 
   /* ───────────── تأیید گزارش موجود به‌جای ثبت تکراری ───────────── */
   if (step === 3 && similarState === 'confirmed' && similar) {
     return (
-      <div className="flex flex-1 flex-col gap-5 p-5 pt-10 text-center">
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 p-5 pt-10 text-center">
         <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-blue-100 text-blue-700">
           <Check size={44} strokeWidth={3} />
         </div>
@@ -488,10 +494,10 @@ export default function ReportWizard({
           </p>
         </div>
         <div className="mt-2 flex flex-col gap-3">
-          <Link href={`/track?code=${trackingCode(similar.id)}`} className="btn btn-dark pressable min-h-14">
+          <GlassLink href={`/track?code=${trackingCode(similar.id)}`} size="xl" block>
             پیگیری وضعیت این گزارش
-          </Link>
-          <button onClick={reset} className="btn btn-primary pressable min-h-14">ثبت گزارش دیگر</button>
+          </GlassLink>
+          <GlassButton onClick={reset} tone="primary" size="xl" block>ثبت گزارش دیگر</GlassButton>
         </div>
       </div>
     );
@@ -501,7 +507,7 @@ export default function ReportWizard({
   if (step === 4 && done) {
     const { result } = done;
     return (
-      <div className="flex flex-1 flex-col gap-5 p-5 pt-10 text-center">
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 p-5 pt-10 text-center">
         <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 shadow-lg shadow-emerald-700/10">
           <Check size={44} strokeWidth={3} />
         </div>
@@ -518,7 +524,7 @@ export default function ReportWizard({
             </Notice>
           )}
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="rounded-2xl border border-slate-200 glass-frame p-4">
           <p className="text-xs text-slate-500">کد رهگیری</p>
           <p dir="ltr" className="mt-1 text-2xl font-bold tracking-widest text-slate-900">{done.code}</p>
           <Link href={`/track?code=${done.code}`} className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-blue-700 underline underline-offset-4">
@@ -539,9 +545,9 @@ export default function ReportWizard({
               این <b>{toFa(result.stationWeekCount)}</b>‌امین گزارش از ایستگاه «{result.stationName}» در ۷ روز گذشته است.
             </p>
             {done.stationId && (
-            <Link href={`/public/list?station=${done.stationId}`} className="btn btn-primary pressable mt-3 w-full py-2.5">
+            <GlassLink href={`/public/list?station=${done.stationId}`} tone="primary" block className="mt-3">
                 مشاهده وضعیت این ایستگاه
-              </Link>
+              </GlassLink>
             )}
           </Notice>
         )}
@@ -553,10 +559,9 @@ export default function ReportWizard({
             <ul className="mt-3 space-y-2.5 text-sm">
               {[['۱۱۰', '110', 'پلیس'], ['۱۲۳', '123', 'اورژانس اجتماعی'], ['۱۱۵', '115', 'اورژانس']].map(([fa, n, t]) => (
                 <li key={n}>
-                  <a href={`tel:${n}`} className="btn btn-danger pressable min-h-12 w-full justify-between px-4">
-                    <span>{t}</span>
-                    <span className="flex items-center gap-2 font-bold"><Phone size={16} />{fa}</span>
-                  </a>
+                  <GlassLink href={`tel:${n}`} tone="danger" size="touch" block icon={<Phone size={16} />}>
+                    {t} · {fa}
+                  </GlassLink>
                 </li>
               ))}
             </ul>
@@ -564,11 +569,11 @@ export default function ReportWizard({
         )}
         <div className="mt-2 flex flex-col gap-3">
           {done.stationId && result && !done.sensitive && (
-          <Link href={`/public/list?station=${done.stationId}`} className="btn btn-dark pressable min-h-14">
+          <GlassLink href={`/public/list?station=${done.stationId}`} size="xl" block>
               مشاهده گزارش‌های این ایستگاه
-            </Link>
+            </GlassLink>
           )}
-          <button onClick={reset} className="btn btn-primary pressable min-h-14">ثبت گزارش دیگر</button>
+          <GlassButton onClick={reset} tone="primary" size="xl" block>ثبت گزارش دیگر</GlassButton>
           <Link href="/" className="flex min-h-12 items-center justify-center gap-2 text-slate-600 underline underline-offset-4"><Home size={18} /> صفحه اصلی</Link>
         </div>
       </div>
@@ -591,20 +596,13 @@ export default function ReportWizard({
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="flex min-h-14 items-center gap-2 px-3 py-1.5">
-          {step > 1 && !submitting ? (
-            <button onClick={back} aria-label="بازگشت" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-600 active:bg-slate-100"><ArrowRight size={22} /></button>
-          ) : (
-            <span className="h-11 w-11 shrink-0" aria-hidden />
-          )}
-          <div className="min-w-0 flex-1 text-center">
-            <h1 className="truncate text-lg font-extrabold leading-6">{stepTitle}</h1>
-            <p className="text-xs font-medium text-slate-500">مرحله {toFa(step)} از {toFa(3)}</p>
-          </div>
-          <span className="w-11 shrink-0" aria-hidden />
-        </div>
-        <div className="border-t border-slate-100 bg-white px-4 py-2.5">
+      <AppHeader
+        title={stepTitle}
+        eyebrow={`ثبت گزارش · مرحله ${toFa(step)} از ${toFa(3)}`}
+        icon={FilePenLine}
+        onBack={step > 1 && !submitting ? back : undefined}
+      >
+        <div>
           <div className="relative grid grid-cols-3 gap-2" aria-label="مراحل ثبت گزارش">
             <span className="absolute inset-x-[12%] top-3 h-0.5 bg-slate-200" aria-hidden />
             <span className="absolute right-[12%] top-3 h-0.5 bg-blue-600 transition-all" style={{ width: `${Math.max(0, progress - 33)}%` }} aria-hidden />
@@ -642,11 +640,11 @@ export default function ReportWizard({
             })}
           </div>
         </div>
-      </header>
+      </AppHeader>
 
       {/* ───────────── مرحله ۱: موقعیت ───────────── */}
       {step === 1 && (
-        <div className="flex flex-1 flex-col gap-5 p-4">
+        <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 p-4">
           {nearest && (
             <button
               onClick={confirmNearest}
@@ -688,23 +686,15 @@ export default function ReportWizard({
               <p className="text-sm font-black text-slate-800">نوع مسیر</p>
               <span className="text-xs text-slate-500">یک گزینه را انتخاب کنید</span>
             </div>
-            <div className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm shadow-slate-200/50">
-              {MODES.map(({ id, label, icon: Icon }) => (
-                <button
-                  key={id}
-                  onClick={() => { setMode(id); setLineId(null); setStationId(null); setQuery(''); setDirection(null); }}
-                  aria-pressed={mode === id}
-                  className={`pressable flex min-h-12 items-center justify-center gap-2 rounded-xl border text-sm font-black transition ${
-                    mode === id
-                      ? 'border-blue-600 bg-blue-600 text-white shadow-md shadow-blue-600/20 [--edge:#1e40af]'
-                      : 'border-transparent bg-transparent text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  <Icon size={20} />
-                  <span>{label}</span>
-                </button>
-              ))}
-            </div>
+            <GlassSegmented
+              label="نوع مسیر"
+              value={mode}
+              onValueChange={(id) => { setMode(id); setLineId(null); setStationId(null); setQuery(''); setDirection(null); }}
+              items={MODES.map(({ id, label, icon: Icon }) => ({
+                value: id,
+                label: <span className="inline-flex items-center gap-2 font-black"><Icon size={18} />{label}</span>,
+              }))}
+            />
           </section>
 
           {modeLines.length > 0 && (
@@ -718,7 +708,7 @@ export default function ReportWizard({
                   {MODES.find((m) => m.id === mode)?.label}
                 </span>
               </div>
-              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-200/40">
+              <div className="overflow-hidden rounded-2xl border border-slate-200 glass-frame shadow-sm shadow-slate-200/40">
                 <div className="max-h-52 divide-y divide-slate-100 overflow-y-auto">
                   {modeLines.map((l) => {
                     const active = lineId === l.id;
@@ -774,7 +764,7 @@ export default function ReportWizard({
                       className="min-h-12 w-full rounded-xl border border-slate-200 bg-white pr-10 pl-3 text-base outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
                     />
                   </label>
-                  <ul className="mt-2 max-h-[min(13rem,38vh)] divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200 bg-white">
+                  <ul className="mt-2 max-h-[min(13rem,38vh)] divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200 glass-frame">
                     {stationList.map((s) => (
                       <li key={s.id}>
                         <button
@@ -810,18 +800,12 @@ export default function ReportWizard({
 
           <section className="space-y-2">
             <p className="text-sm font-medium text-slate-600">کجای مسیر؟</p>
-            <div className="grid grid-cols-3 gap-2">
-              {CONTEXTS.map((c) => (
-                <button
-                  key={c.id}
-                  onClick={() => setContext(c.id)}
-                  aria-pressed={context === c.id}
-                  className={`pressable min-h-12 rounded-xl border text-sm font-bold ${context === c.id ? 'border-blue-600 bg-blue-600 text-white [--edge:#1e40af]' : 'border-slate-200 bg-white text-slate-700 [--edge:#cbd5e1]'}`}
-                >
-                  {c.label}
-                </button>
-              ))}
-            </div>
+            <GlassSegmented
+              label="کجای مسیر"
+              value={context}
+              onValueChange={setContext}
+              items={CONTEXTS.map((c) => ({ value: c.id, label: <span className="font-bold">{c.label}</span> }))}
+            />
           </section>
 
           {termini.length === 2 && context !== 'transfer_point' && (
@@ -849,15 +833,16 @@ export default function ReportWizard({
               </Notice>
             )}
             <div className="flex gap-3">
-              <button
+              <GlassButton
                 onClick={() => { setStationId(null); setLineId(null); setDirection(null); setStep(2); }}
-                className="btn btn-neutral pressable min-h-14 flex-1"
+                size="xl"
+                className="flex-1"
               >
                 نمی‌دانم / رد کردن
-              </button>
-              <button onClick={() => setStep(2)} disabled={!stationId} className="btn btn-primary pressable min-h-14 flex-[1.4]">
+              </GlassButton>
+              <GlassButton onClick={() => setStep(2)} disabled={!stationId} tone="primary" size="xl" className="flex-[1.4]">
                 ادامه
-              </button>
+              </GlassButton>
             </div>
           </div>
         </div>
@@ -940,8 +925,8 @@ export default function ReportWizard({
 
       {/* ───────────── مرحله ۳: جزئیات ───────────── */}
       {step === 3 && subcategory && (
-        <div className="flex flex-1 flex-col gap-5 p-4">
-          <div className="space-y-1 rounded-2xl border border-slate-200 bg-white p-3 text-sm">
+        <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 p-4">
+          <div className="space-y-1 rounded-2xl border border-slate-200 glass-frame p-3 text-sm">
             <p className="font-bold text-slate-900">{subcategory.titleFa}</p>
             <p className="text-slate-600">
               {station ? station.name : 'ایستگاه نامشخص'}
@@ -961,22 +946,19 @@ export default function ReportWizard({
                 اگر همان مشکل را دیده‌اید، تأیید کنید تا گزارش‌ها پراکنده نشوند.
               </p>
               <div className="grid grid-cols-2 gap-2">
-                <button
+                <GlassButton
                   type="button"
                   onClick={confirmSimilar}
-                  disabled={similarState === 'busy'}
-                  className="btn btn-primary pressable min-h-12 gap-1.5 text-sm"
+                  loading={similarState === 'busy'}
+                  tone="primary"
+                  size="touch"
+                  block
                 >
-                  {similarState === 'busy' ? <Loader2 size={16} className="animate-spin" /> : null}
                   من هم دیدم
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSimilarDismissed(true)}
-                  className="btn btn-neutral pressable min-h-12 text-sm"
-                >
+                </GlassButton>
+                <GlassButton type="button" onClick={() => setSimilarDismissed(true)} size="touch" block>
                   مشکل من فرق دارد
-                </button>
+                </GlassButton>
               </div>
             </section>
           )}
@@ -1056,13 +1038,13 @@ export default function ReportWizard({
           {isOther ? (
             <DescriptionField value={description} onChange={setDescription} label={subcategory?.isOther && categoryId !== '7' ? 'مشکل را با کلمات خودتان بنویسید' : 'توضیح دهید'} />
           ) : (
-            <details className="rounded-2xl border border-slate-200 bg-white">
+            <details className="rounded-2xl border border-slate-200 glass-frame">
               <summary className="min-h-12 cursor-pointer list-none px-4 py-3 text-sm font-medium text-slate-600">افزودن توضیح (اختیاری)</summary>
               <div className="px-3 pb-3"><DescriptionField value={description} onChange={setDescription} /></div>
             </details>
           )}
 
-          <details className="rounded-2xl border border-slate-200 bg-white">
+          <details className="rounded-2xl border border-slate-200 glass-frame">
             <summary className="min-h-12 cursor-pointer list-none px-4 py-3 text-sm font-medium text-slate-600">
               درباره سفر شما (اختیاری — برای تحلیل بهتر، بدون هویت)
             </summary>
@@ -1081,13 +1063,18 @@ export default function ReportWizard({
           </p>
           {error && <Notice tone="danger" role="alert" className="text-sm">{error}</Notice>}
 
-          <button
+          <GlassButton
             onClick={submit}
-            disabled={submitting || photoBusy || (isOther && !description.trim())}
-            className="btn btn-primary pressable mt-auto min-h-16 gap-2 text-xl font-extrabold"
+            loading={submitting}
+            disabled={photoBusy || (isOther && !description.trim())}
+            tone="primary"
+            size="xl"
+            block
+            className="mt-auto"
+            style={{ '--lg-control-size': '64px', '--lg-control-font': '20px' } as React.CSSProperties}
           >
-            {submitting ? <Loader2 className="animate-spin" /> : 'ثبت'}
-          </button>
+            ثبت
+          </GlassButton>
         </div>
       )}
     </div>

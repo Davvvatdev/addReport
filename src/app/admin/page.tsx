@@ -83,7 +83,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-100">
-      <AppHeader
+      <AppHeader wide
         title="مدیریت گزارش‌ها"
         eyebrow="صف رسیدگی، ارجاع و پاسخ"
         icon={ShieldCheck}

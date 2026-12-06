@@ -103,7 +103,7 @@ export default function HomeQuickReport() {
       {spot ? (
         <Link
           href={`/report?station=${encodeURIComponent(spot.station.id)}`}
-          className="pressable flex items-center gap-3 rounded-2xl bg-white ring-1 ring-slate-200/70 shadow-sm shadow-slate-200/40 p-3 hover:bg-slate-50"
+          className="pressable flex items-center gap-3 rounded-2xl glass-frame ring-1 ring-slate-200/70 shadow-sm shadow-slate-200/40 p-3 hover:bg-slate-50"
         >
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
             <Navigation size={18} aria-hidden />

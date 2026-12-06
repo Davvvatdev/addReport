@@ -4,49 +4,83 @@ import { ArrowRight, CircleCheck, Info, ShieldAlert, TriangleAlert, type LucideP
 
 type Icon = ComponentType<LucideProps>;
 
+/**
+ * سربرگ یکسان همه صفحه‌ها: نوار چسبان تمام‌عرض، محتوای وسط‌چین به عرض اپ (max-w-md).
+ * تب‌های اصلی (خانه، گزارش‌ها، نقشه، پروفایل) بدون دکمه بازگشت‌اند (hideBack).
+ * children برای ردیف دوم (مثل مراحل فرم یا فیلترهای نقشه) است.
+ */
 export function AppHeader({
   title,
   eyebrow,
   backHref = '/',
+  onBack,
   icon: Icon,
+  leading,
   action,
   dark = false,
   hideBack = false,
+  wide = false,
+  children,
 }: {
-  title: string;
-  eyebrow?: string;
+  title: ReactNode;
+  eyebrow?: ReactNode;
   backHref?: string;
+  onBack?: () => void;
   icon?: Icon;
+  leading?: ReactNode;
   action?: ReactNode;
   dark?: boolean;
   hideBack?: boolean;
+  /** فقط برای پنل ادمین که جدول‌های پهن دارد */
+  wide?: boolean;
+  children?: ReactNode;
 }) {
+  const width = wide ? 'max-w-6xl' : 'max-w-md';
+  const backCls = `flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition active:scale-95 ${
+    dark ? 'text-[#e2e8f0] active:bg-white/10' : 'text-slate-700 hover:bg-slate-100'
+  }`;
   return (
-    <header className={`sticky top-0 z-20 border-b px-4 py-3 backdrop-blur ${dark ? 'border-[#1e293b] bg-[#020617]/95 text-white' : 'border-slate-200 bg-white/90 text-slate-950'}`}>
-      <div className="mx-auto flex w-full max-w-6xl items-center gap-3">
-        {!hideBack && (
-          <Link
-            href={backHref}
-            aria-label="بازگشت"
-            className={`tap flex w-11 shrink-0 items-center justify-center rounded-2xl transition ${dark ? 'text-[#e2e8f0] active:bg-white/10' : 'text-slate-600 active:bg-slate-100'}`}
-          >
-            <ArrowRight size={21} />
-          </Link>
-        )}
-        {Icon && (
-          <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${dark ? 'bg-blue-500/15 text-blue-300' : 'bg-blue-50 text-blue-700'}`}>
-            <Icon size={20} />
-          </span>
-        )}
+    <header
+      className={`sticky top-0 z-30 border-b pt-safe backdrop-blur-xl ${
+        dark ? 'border-[#1e293b] bg-[#020617]/95 text-white' : 'glass-bar text-slate-950'
+      }`}
+    >
+      <div className={`mx-auto flex h-16 w-full ${width} items-center gap-2.5 px-4`}>
+        {!hideBack &&
+          (onBack ? (
+            <button type="button" onClick={onBack} aria-label="بازگشت" className={backCls}>
+              <ArrowRight size={21} />
+            </button>
+          ) : (
+            <Link href={backHref} aria-label="بازگشت" className={backCls}>
+              <ArrowRight size={21} />
+            </Link>
+          ))}
+        {leading ??
+          (Icon && (
+            <span
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                dark ? 'bg-blue-500/15 text-blue-300' : 'bg-blue-50 text-blue-700'
+              }`}
+            >
+              <Icon size={20} />
+            </span>
+          ))}
         <div className="min-w-0 flex-1">
-          {eyebrow && <p className={`text-xs font-bold ${dark ? 'text-[#94a3b8]' : 'text-slate-500'}`}>{eyebrow}</p>}
-          <h1 className="truncate text-lg font-extrabold">{title}</h1>
+          {eyebrow && (
+            <p className={`truncate text-[11px] font-bold leading-4 ${dark ? 'text-[#94a3b8]' : 'text-slate-500'}`}>{eyebrow}</p>
+          )}
+          <h1 className="truncate text-lg font-black leading-7">{title}</h1>
         </div>
-        {action}
+        {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
       </div>
+      {children && <div className={`mx-auto w-full ${width} px-4 pb-3`}>{children}</div>}
     </header>
   );
 }
+
+/** پوسته یکسان صفحه‌ها: پس‌زمینه + عرض اپ + فاصله یکسان */
+export const PAGE_BODY = 'mx-auto w-full max-w-md px-4 pt-4 pb-24';
 
 export function Surface({
   children,
@@ -57,7 +91,7 @@ export function Surface({
   className?: string;
   as?: 'section' | 'div' | 'article' | 'li';
 }) {
-  return <Tag className={`rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-200/40 ${className}`}>{children}</Tag>;
+  return <Tag className={`rounded-2xl border border-slate-200 glass-frame shadow-sm shadow-slate-200/40 ${className}`}>{children}</Tag>;
 }
 
 type NoticeTone = 'info' | 'warning' | 'danger' | 'success' | 'neutral';
@@ -134,7 +168,7 @@ export function StatCard({
 
 export function BottomNavHint({ children }: { children: ReactNode }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] bg-white/95 px-4 py-3 text-center text-sm font-bold text-slate-700 shadow-2xl shadow-slate-900/10 backdrop-blur">
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] glass-frame glass-strong px-4 py-3 text-center text-sm font-bold text-slate-700 shadow-2xl shadow-slate-900/10 backdrop-blur">
       {children}
     </div>
   );

@@ -3,8 +3,9 @@ import { Search } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { formatJalali, toFa, trackingCode } from '@/lib/format';
 import { isUnanswered, statusCls, statusLabel, severityLabel, UNITS, UNANSWERED_DAYS, type Unit } from '@/lib/report-meta';
-import { AppHeader, Notice, Surface } from '@/components/ui';
+import { AppHeader, Notice, PAGE_BODY, Surface } from '@/components/ui';
 import { ResolutionVote } from '@/components/CitizenActions';
+import { GlassButton } from '@/components/glass';
 
 export const metadata: Metadata = { title: 'پیگیری گزارش | دیده‌بان حمل‌ونقل تهران' };
 export const dynamic = 'force-dynamic';
@@ -39,7 +40,7 @@ export default async function TrackPage({ searchParams }: { searchParams: Promis
   return (
     <main className="app-bg min-h-screen">
       <AppHeader title="پیگیری گزارش" eyebrow="با کد رهگیری" icon={Search} />
-      <div className="mx-auto w-full max-w-md space-y-4 p-4 pb-24">
+      <div className={`${PAGE_BODY} space-y-4`}>
         <form action="/track" className="flex gap-2">
           <input
             id="code"
@@ -50,7 +51,7 @@ export default async function TrackPage({ searchParams }: { searchParams: Promis
             aria-label="کد رهگیری"
             className="min-h-12 flex-1 rounded-2xl border border-slate-200 bg-white px-4 text-center font-bold tracking-widest outline-none focus:border-blue-500"
           />
-          <button className="btn btn-primary pressable min-h-12 px-5">پیگیری</button>
+          <GlassButton type="submit" tone="primary" size="touch">پیگیری</GlassButton>
         </form>
 
         {code && !report && (

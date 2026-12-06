@@ -29,13 +29,13 @@ export default function CitizenHomeBanner() {
   }, []);
 
   if (!summary) {
-    return <div aria-hidden className="h-[60px] animate-pulse rounded-2xl border border-slate-200 bg-white" />;
+    return <div aria-hidden className="h-[60px] animate-pulse rounded-2xl border border-slate-200 glass-frame" />;
   }
 
   return (
     <section
       aria-label="کارنامه مشارکت شما"
-      className="flex min-h-[58px] items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-sm shadow-slate-200/40"
+      className="flex min-h-[58px] items-center gap-3 rounded-2xl border border-slate-200 glass-frame px-3.5 py-2.5 shadow-sm shadow-slate-200/40"
     >
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
         <Activity size={18} aria-hidden />

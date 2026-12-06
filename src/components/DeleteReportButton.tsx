@@ -2,6 +2,7 @@
 
 import { Trash2 } from 'lucide-react';
 import { deleteReport } from '@/app/admin/actions';
+import { GlassButton } from '@/components/glass';
 
 export function DeleteReportButton({ reportId }: { reportId: string }) {
   return (
@@ -14,10 +15,9 @@ export function DeleteReportButton({ reportId }: { reportId: string }) {
       }}
     >
       <input type="hidden" name="reportId" value={reportId} />
-      <button type="submit" className="btn btn-danger pressable gap-1 rounded-xl px-3 py-1.5 text-xs">
-        <Trash2 size={14} />
+      <GlassButton type="submit" tone="danger" size="md" icon={<Trash2 size={14} />}>
         حذف
-      </button>
+      </GlassButton>
     </form>
   );
 }

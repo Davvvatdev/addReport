@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Eye, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { getReporterToken } from '@/lib/client';
 import { toFa } from '@/lib/format';
+import { GlassButton } from '@/components/glass';
 
 /** «من هم دیدم» — تأیید جمعی گزارش توسط مسافران دیگر */
 export function ConfirmButton({ reportId, initialCount }: { reportId: string; initialCount: number }) {
@@ -80,14 +81,14 @@ export function ResolutionVote({ reportId, yes, no }: { reportId: string; yes: n
     <div className="space-y-2">
       <p className="text-sm font-bold text-slate-800">به نظر شما این مشکل واقعاً حل شده است؟</p>
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" disabled={busy} onClick={() => vote(true)}
-          className={`btn pressable min-h-12 gap-2 ${voted === true ? 'btn-primary' : 'btn-neutral'}`}>
-          <ThumbsUp size={16} /> بله ({toFa(votes.yes)})
-        </button>
-        <button type="button" disabled={busy} onClick={() => vote(false)}
-          className={`btn pressable min-h-12 gap-2 ${voted === false ? 'btn-danger' : 'btn-neutral'}`}>
-          <ThumbsDown size={16} /> هنوز نه ({toFa(votes.no)})
-        </button>
+        <GlassButton type="button" disabled={busy} onClick={() => vote(true)} size="touch" block
+          tone={voted === true ? 'primary' : 'neutral'} icon={<ThumbsUp size={16} />}>
+          بله ({toFa(votes.yes)})
+        </GlassButton>
+        <GlassButton type="button" disabled={busy} onClick={() => vote(false)} size="touch" block
+          tone={voted === false ? 'danger' : 'neutral'} icon={<ThumbsDown size={16} />}>
+          هنوز نه ({toFa(votes.no)})
+        </GlassButton>
       </div>
     </div>
   );

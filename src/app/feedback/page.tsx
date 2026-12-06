@@ -2,9 +2,9 @@
 
 import { useState } from 'react';
 import { CheckCircle, HelpCircle } from 'lucide-react';
-import Link from 'next/link';
-import { AppHeader, Notice, Surface } from '@/components/ui';
+import { AppHeader, Notice, PAGE_BODY, Surface } from '@/components/ui';
 import { toFa } from '@/lib/format';
+import { GlassButton, GlassLink } from '@/components/glass';
 
 const SUS_QUESTIONS = [
   "فکر می‌کنم دوست دارم از این سامانه به طور مکرر استفاده کنم.",
@@ -80,9 +80,9 @@ export default function FeedbackPage() {
         </div>
         <h1 className="mb-2 text-2xl font-black text-slate-950">از بازخورد شما سپاسگزاریم</h1>
         <p className="mb-8 text-slate-600">نمره SUS شما: <span className="font-black text-blue-700">{toFa(calculateSUS())}</span> از {toFa(100)}</p>
-        <Link href="/" className="btn btn-primary pressable w-full max-w-sm px-6 py-3">
+        <GlassLink href="/" tone="primary" size="touch" block className="max-w-sm">
           بازگشت به صفحه اصلی
-        </Link>
+        </GlassLink>
       </div>
     );
   }
@@ -91,7 +91,7 @@ export default function FeedbackPage() {
     <div className="app-bg flex min-h-screen flex-col">
       <AppHeader title="ارزیابی سامانه (SUS)" eyebrow={`${toFa(scores.filter(Boolean).length)} از ${toFa(10)} پاسخ`} icon={HelpCircle} />
 
-      <main className="p-4 max-w-lg mx-auto w-full pb-24">
+      <main className={PAGE_BODY}>
         <Notice tone="info" className="mb-5 text-sm">
           لطفاً برای هر یک از جملات زیر، میزان موافقت یا مخالفت خود را مشخص کنید. این بازخورد در ارزیابی نهایی پژوهش بسیار کمک‌کننده است.
         </Notice>
@@ -139,13 +139,9 @@ export default function FeedbackPage() {
       </main>
 
       <div className="fixed bottom-0 left-0 right-0 border-t border-slate-200 bg-white p-4">
-        <button
-          onClick={handleSubmit}
-          disabled={isSubmitting}
-          className="btn btn-primary pressable mx-auto flex w-full max-w-lg py-4 text-lg font-extrabold"
-        >
+        <GlassButton onClick={handleSubmit} loading={isSubmitting} tone="primary" size="xl" block>
           {isSubmitting ? 'در حال ارسال...' : 'ثبت بازخورد'}
-        </button>
+        </GlassButton>
       </div>
     </div>
   );

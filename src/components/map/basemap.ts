@@ -3,13 +3,14 @@
 import L from 'leaflet';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
+// رنگ‌ها هم‌خانواده رابط کاربری: زمین خاکستری‌آبی روشن، پارک نعنایی کم‌رنگ، آب آبی اپ
 const LIGHT = {
-  land: '#e9e0da',
-  green: '#b8cf78',
-  water: '#84bde9',
+  land: '#eef2f8',
+  green: '#d9eee3',
+  water: '#bcd7fb',
   road: '#ffffff',
-  casing: '#dcd3ca',
-  label: '#5f5f5f',
+  casing: '#d9e1ee',
+  label: '#64748b',
 };
 // نسخه تیره، وقتی کاربر تم تیره را انتخاب کرده
 const DARK = {

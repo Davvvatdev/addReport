@@ -4,9 +4,10 @@ import { Camera, FileText, Filter } from 'lucide-react';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { formatJalali, toFa } from '@/lib/format';
-import { AppHeader, Notice, Surface } from '@/components/ui';
+import { AppHeader, Notice, PAGE_BODY, Surface } from '@/components/ui';
 import { ConfirmButton } from '@/components/CitizenActions';
 import { STATUS_LABEL, STATUSES, isUnanswered, severityCls, severityLabel, statusCls, statusLabel } from '@/lib/report-meta';
+import { GlassButton, GlassLink, GlassSelect } from '@/components/glass';
 
 export const metadata: Metadata = { title: 'گزارش‌های عمومی | دیده‌بان حمل‌ونقل تهران' };
 export const dynamic = 'force-dynamic';
@@ -79,10 +80,10 @@ export default async function PublicList({ searchParams }: { searchParams: Promi
         eyebrow={`${toFa(total)} مورد غیرحساس`}
         icon={FileText}
         hideBack
-        action={<Link href="/public/stats" className="btn btn-secondary pressable rounded-xl px-3 py-2 text-xs">داده باز</Link>}
+        action={<GlassLink href="/public/stats" tone="accent" size="md">داده باز</GlassLink>}
       />
 
-      <div className="mx-auto w-full max-w-md space-y-4 p-4 pb-24">
+      <div className={`${PAGE_BODY} space-y-4`}>
         <Surface className="p-4">
           <div className="mb-3 flex items-center justify-between text-sm font-extrabold text-slate-800">
             <span className="flex items-center gap-2">
@@ -96,14 +97,14 @@ export default async function PublicList({ searchParams }: { searchParams: Promi
             )}
           </div>
           <form action="/public/list" className="grid grid-cols-2 gap-2">
-            <Select name="category" value={category} placeholder="همه دسته‌ها" options={categories.map((c) => [c.id, c.titleFa.replace(/[\p{Extended_Pictographic}️]/gu, '').trim()])} />
-            <Select name="line" value={line} placeholder="همه خطوط" options={lines.map((l) => [l.id, l.name])} />
-            <Select name="station" value={station} placeholder="همه ایستگاه‌ها" options={stations.map((s) => [s.id, s.name])} />
-            <Select name="days" value={days} placeholder="همه زمان‌ها" options={RANGES.filter((r) => r.v).map((r) => [r.v, r.label])} />
-            <Select name="status" value={status} placeholder="همه وضعیت‌ها" options={STATUSES.map((s) => [s, STATUS_LABEL[s]])} />
-            <button className="btn btn-primary pressable col-span-2 min-h-12">
+            <GlassSelect name="category" defaultValue={category} placeholder="همه دسته‌ها" options={categories.map((c) => [c.id, c.titleFa.replace(/[\p{Extended_Pictographic}️]/gu, '').trim()])} />
+            <GlassSelect name="line" defaultValue={line} placeholder="همه خطوط" options={lines.map((l) => [l.id, l.name])} />
+            <GlassSelect name="station" defaultValue={station} placeholder="همه ایستگاه‌ها" options={stations.map((s) => [s.id, s.name])} />
+            <GlassSelect name="days" defaultValue={days} placeholder="همه زمان‌ها" options={RANGES.filter((r) => r.v).map((r) => [r.v, r.label])} />
+            <GlassSelect name="status" defaultValue={status} placeholder="همه وضعیت‌ها" options={STATUSES.map((s) => [s, STATUS_LABEL[s]])} />
+            <GlassButton type="submit" tone="primary" size="touch" block className="col-span-2">
               اعمال فیلتر
-            </button>
+            </GlassButton>
           </form>
         </Surface>
 
@@ -126,7 +127,7 @@ export default async function PublicList({ searchParams }: { searchParams: Promi
 
         <ul className="space-y-3">
           {items.map((r) => (
-          <li key={r.id} className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4">
+          <li key={r.id} className="space-y-2 rounded-2xl border border-slate-200 glass-frame p-4">
             <div className="flex items-start justify-between gap-2">
               <p className="font-black text-slate-900 leading-7">{r.subcategory.titleFa}</p>
               <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${severityCls(r.severity)}`}>{severityLabel(r.severity)}</span>
@@ -171,30 +172,21 @@ export default async function PublicList({ searchParams }: { searchParams: Promi
                 <p className="font-extrabold text-slate-700">هیچ گزارشی یافت نشد</p>
                 <p className="mt-1 text-sm text-slate-500">برای این فیلتر هنوز هیچکس گزارشی ثبت نکرده است.</p>
               </div>
-              <Link href="/report" className="btn btn-primary pressable mt-2 px-5 py-2.5 text-sm">
+              <GlassLink href="/report" tone="primary" className="mt-2">
                 اولین گزارش را ثبت کنید
-              </Link>
+              </GlassLink>
             </li>
           )}
         </ul>
 
         {pages > 1 && (
           <nav className="flex items-center justify-between pb-5">
-            {page > 1 ? <Link href={qs({ page: String(page - 1) })} className="btn btn-neutral pressable min-h-11 px-4">قبلی</Link> : <span />}
+            {page > 1 ? <GlassLink href={qs({ page: String(page - 1) })}>قبلی</GlassLink> : <span />}
             <span className="text-sm text-slate-500">{toFa(page)} از {toFa(pages)}</span>
-            {page < pages ? <Link href={qs({ page: String(page + 1) })} className="btn btn-neutral pressable min-h-11 px-4">بعدی</Link> : <span />}
+            {page < pages ? <GlassLink href={qs({ page: String(page + 1) })}>بعدی</GlassLink> : <span />}
           </nav>
         )}
       </div>
     </main>
-  );
-}
-
-function Select({ name, value, placeholder, options }: { name: string; value?: string; placeholder: string; options: string[][] }) {
-  return (
-    <select name={name} defaultValue={value ?? ''} aria-label={placeholder} className="min-h-12 rounded-2xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700">
-      <option value="">{placeholder}</option>
-      {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-    </select>
   );
 }

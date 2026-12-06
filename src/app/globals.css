@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
 :root {
+  /* رنگ اکسنت شیشه‌های glisse (دکمه پرشده، اسلایدر، تب انتخاب‌شده) */
+  --lg-fill: #2563eb;
+  --lg-destructive: #e11d48;
   --background: #f8fafc;
   --foreground: #0f172a;
   --surface: #ffffff;
@@ -499,23 +502,174 @@ textarea {
   :where(:root[data-theme="dark"]:not(:has(.theme-day))) .glass:not(.glass-tint) { background: rgb(15 23 42 / 0.72); border-color: rgb(255 255 255 / 0.1); box-shadow: 0 12px 32px -10px rgb(0 0 0 / 0.6); }
 }
 :root[data-theme="dark"]:not(:has(.theme-day)) ::selection { background: rgb(59 130 246 / 0.35); color: #fff; }
+/* app-bg بیرون از لایه‌ها تعریف شده؛ نسخه شب هم باید بیرون از لایه باشد */
+
+
+
+/* ── glisse: فیلترهای شیشه‌ای تمام‌عرض و راست‌به‌چپ ── */
+.glass-select.lg-glass { display: flex; width: 100%; min-width: 0; }
+.glass-select select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+  font-weight: 700;
+  font-family: inherit;
+}
+[dir="rtl"] .lg-select select { padding: 0 12px 0 30px; text-align: right; }
+[dir="rtl"] .lg-select svg { right: auto; left: 10px; }
+
+/* ══ قاب‌های شیشه‌ای (Liquid Glass) ══
+ * پشت همه صفحه‌ها چند لکه رنگی ثابت است تا شیشه چیزی برای مات کردن داشته باشد؛
+ * کارت‌ها، هدر و پنجره‌ها شیشه مات با لبه روشن‌اند. پنل ادمین (.theme-day) دست نمی‌خورد.
+ */
+body { background: transparent; }
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(34rem 26rem at 108% -6%, rgb(59 130 246 / 0.34), transparent 62%),
+    radial-gradient(28rem 24rem at -14% 30%, rgb(14 165 233 / 0.24), transparent 62%),
+    radial-gradient(32rem 26rem at 112% 70%, rgb(139 92 246 / 0.20), transparent 62%),
+    radial-gradient(26rem 22rem at -8% 104%, rgb(16 185 129 / 0.16), transparent 62%),
+    #edf1f8;
+}
+.app-bg { background: transparent; }
+.theme-day .app-bg { background: #f8fafc; }
+
+.glass-frame {
+  background-color: rgb(255 255 255 / 0.56);
+  -webkit-backdrop-filter: blur(22px) saturate(1.8);
+  backdrop-filter: blur(22px) saturate(1.8);
+  border: 1px solid rgb(255 255 255 / 0.78);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    inset 0 -1px 0 rgb(255 255 255 / 0.3),
+    0 10px 28px -14px rgb(30 58 138 / 0.24),
+    0 1px 2px rgb(15 23 42 / 0.05);
+}
+.glass-strong { background-color: rgb(255 255 255 / 0.78); -webkit-backdrop-filter: blur(32px) saturate(1.8); backdrop-filter: blur(32px) saturate(1.8); }
+
+.glass-bar {
+  background-color: rgb(255 255 255 / 0.5);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  backdrop-filter: blur(24px) saturate(1.8);
+  border-color: rgb(255 255 255 / 0.7);
+  box-shadow: 0 1px 0 rgb(15 23 42 / 0.04), 0 8px 24px -18px rgb(30 58 138 / 0.3);
+}
+
+:root[data-theme="dark"]:not(:has(.theme-day)) body::before {
+  background:
+    radial-gradient(34rem 26rem at 108% -6%, rgb(37 99 235 / 0.30), transparent 62%),
+    radial-gradient(28rem 24rem at -14% 30%, rgb(14 165 233 / 0.14), transparent 62%),
+    radial-gradient(32rem 26rem at 112% 70%, rgb(124 58 237 / 0.22), transparent 62%),
+    radial-gradient(26rem 22rem at -8% 104%, rgb(16 185 129 / 0.10), transparent 62%),
+    #070d1f;
+}
+:root[data-theme="dark"]:not(:has(.theme-day)) .glass-frame {
+  background-color: rgb(24 34 64 / 0.5);
+  border-color: rgb(255 255 255 / 0.09);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 14px 32px -18px rgb(0 0 0 / 0.7);
+}
+:root[data-theme="dark"]:not(:has(.theme-day)) .glass-strong { background-color: rgb(20 29 56 / 0.82); }
+:root[data-theme="dark"]:not(:has(.theme-day)) .glass-bar {
+  background-color: rgb(7 13 31 / 0.55);
+  border-color: rgb(255 255 255 / 0.07);
+  box-shadow: 0 10px 24px -20px rgb(0 0 0 / 0.8);
+}
+
+/* ══ نقشه شیشه‌ای ══ */
+.map-stage .leaflet-container { font-family: inherit; }
+/* کنترل‌ها بالای نوار ناوبری شناور */
+.map-stage .leaflet-bottom { bottom: calc(6.25rem + env(safe-area-inset-bottom)); }
+.map-stage .leaflet-top.leaflet-left { top: 4px; left: 4px; }
+
+.map-stage .leaflet-bar,
+.map-stage .leaflet-control-attribution,
+.leaflet-popup-content-wrapper {
+  -webkit-backdrop-filter: blur(18px) saturate(1.8);
+  backdrop-filter: blur(18px) saturate(1.8);
+}
+.map-stage .leaflet-bar {
+  border: 1px solid rgb(255 255 255 / 0.8) !important;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.6);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 8px 22px -12px rgb(30 58 138 / 0.35);
+}
+.map-stage .leaflet-bar a {
+  width: 38px;
+  height: 38px;
+  line-height: 38px;
+  background: transparent;
+  color: #0f172a;
+  border-bottom-color: rgb(15 23 42 / 0.08);
+  font-weight: 500;
+}
+.map-stage .leaflet-bar a:hover { background: rgb(255 255 255 / 0.5); }
+.map-stage .leaflet-control-attribution {
+  margin: 0 8px 4px 0 !important;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.55) !important;
+  color: #64748b;
+  font-size: 9px;
+}
+.map-stage .leaflet-control-attribution a { color: #2563eb; }
+
+.leaflet-popup-content-wrapper {
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.82);
+  border: 1px solid rgb(255 255 255 / 0.85);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 18px 40px -16px rgb(30 58 138 / 0.4);
+}
+.leaflet-popup-tip { background: rgb(255 255 255 / 0.82); box-shadow: none; }
+
+.station-pin,
+.station-pin-swatch {
+  border-radius: 999px;
+  /* بدون blur: صدها پین با backdrop-filter روی گوشی کند می‌شود */
+  background: radial-gradient(circle at 50% 30%, rgb(255 255 255 / 0.95), rgb(239 246 255 / 0.85));
+  border: 1.5px solid rgb(37 99 235 / 0.55);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 6px 16px -8px rgb(37 99 235 / 0.6);
+}
+.station-pin {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #1d4ed8;
+  font-weight: 800;
+  font-size: 12px;
+}
+.station-pin-swatch { display: inline-block; width: 14px; height: 14px; }
+
+:root[data-theme="dark"]:not(:has(.theme-day)) .map-stage .leaflet-bar {
+  background: rgb(24 34 64 / 0.55);
+  border-color: rgb(255 255 255 / 0.1) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 10px 24px -12px rgb(0 0 0 / 0.7);
+}
+:root[data-theme="dark"]:not(:has(.theme-day)) .map-stage .leaflet-bar a { color: #e2e8f0; border-bottom-color: rgb(255 255 255 / 0.08); }
+:root[data-theme="dark"]:not(:has(.theme-day)) .map-stage .leaflet-bar a:hover { background: rgb(255 255 255 / 0.06); }
+:root[data-theme="dark"]:not(:has(.theme-day)) .map-stage .leaflet-control-attribution { background: rgb(24 34 64 / 0.55) !important; color: #7b8aa3; }
+:root[data-theme="dark"]:not(:has(.theme-day)) .map-stage .leaflet-control-attribution a { color: #93c5fd; }
 :root[data-theme="dark"]:not(:has(.theme-day)) .leaflet-popup-content-wrapper,
 :root[data-theme="dark"]:not(:has(.theme-day)) .leaflet-popup-tip {
-  background: #111a33;
+  background: rgb(20 29 56 / 0.85);
+  border-color: rgb(255 255 255 / 0.1);
   color: #e2e8f0;
-  box-shadow: 0 10px 30px -8px rgb(0 0 0 / 0.6);
 }
+:root[data-theme="dark"]:not(:has(.theme-day)) .leaflet-popup-content-wrapper { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 18px 40px -16px rgb(0 0 0 / 0.8); }
 :root[data-theme="dark"]:not(:has(.theme-day)) .leaflet-container a.leaflet-popup-close-button { color: #94a3b8; }
-:root[data-theme="dark"]:not(:has(.theme-day)) .leaflet-control-attribution { background: rgb(17 26 51 / 0.8); color: #7b8aa3; }
-:root[data-theme="dark"]:not(:has(.theme-day)) .leaflet-control-attribution a { color: #93c5fd; }
-
-/* app-bg بیرون از لایه‌ها تعریف شده؛ نسخه شب هم باید بیرون از لایه باشد */
-:root[data-theme="dark"]:not(:has(.theme-day)) .app-bg {
-  background: radial-gradient(120% 60% at 100% 0%, rgb(59 130 246 / 0.10), transparent 60%), var(--background);
+:root[data-theme="dark"]:not(:has(.theme-day)) .station-pin,
+:root[data-theme="dark"]:not(:has(.theme-day)) .station-pin-swatch {
+  background: radial-gradient(circle at 50% 30%, rgb(40 56 100 / 0.95), rgb(20 29 56 / 0.88));
+  border-color: rgb(96 165 250 / 0.6);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 6px 16px -8px rgb(0 0 0 / 0.8);
 }
-:root[data-theme="dark"]:not(:has(.theme-day)) .leaflet-bar a {
-  background: #111a33;
-  color: #e2e8f0;
-  border-bottom-color: #243049;
-}
-:root[data-theme="dark"]:not(:has(.theme-day)) .leaflet-bar a:hover { background: #17213b; }
+:root[data-theme="dark"]:not(:has(.theme-day)) .station-pin { color: #bfdbfe; }

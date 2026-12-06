@@ -12,7 +12,7 @@ export default async function ReportPage({
 }) {
   const sp = await searchParams;
   return (
-    <main className="app-bg mx-auto flex min-h-screen w-full max-w-md flex-1 flex-col pb-28 shadow-2xl shadow-slate-900/5">
+    <main className="app-bg flex min-h-screen w-full flex-1 flex-col pb-28">
       <ReportWizard
         initialStation={one(sp.station)}
         initialLine={one(sp.line)}

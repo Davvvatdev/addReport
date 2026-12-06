@@ -1,7 +1,7 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
 import { ShieldCheck } from 'lucide-react';
-import { AppHeader, Surface } from '@/components/ui';
+import { AppHeader, PAGE_BODY, Surface } from '@/components/ui';
+import { GlassLink } from '@/components/glass';
 
 export const metadata: Metadata = { title: 'حریم خصوصی | دیده‌بان حمل‌ونقل تهران' };
 
@@ -19,14 +19,14 @@ export default function PrivacyPage() {
   return (
     <main className="app-bg min-h-screen">
       <AppHeader title="حریم خصوصی" eyebrow="به زبان ساده" icon={ShieldCheck} />
-      <div className="mx-auto w-full max-w-md space-y-3 p-5">
+      <div className={`${PAGE_BODY} space-y-3`}>
         {items.map(([t, d]) => (
           <Surface key={t} className="p-4">
             <h2 className="mb-2 font-extrabold text-slate-950">{t}</h2>
             <p className="text-sm leading-7 text-slate-600">{d}</p>
           </Surface>
         ))}
-        <Link href="/" className="btn btn-dark pressable min-h-12 w-full">بازگشت</Link>
+        <GlassLink href="/" size="touch" block>بازگشت</GlassLink>
       </div>
     </main>
   );

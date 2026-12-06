@@ -1,10 +1,10 @@
 import { PrismaClient } from '@prisma/client';
-import Link from 'next/link';
 import { BarChart3, CheckCircle2, Clock3, Download, FileJson, Hourglass, RotateCcw, Table, TrendingUp } from 'lucide-react';
 import StatsChart from './StatsChart';
-import { AppHeader, Notice, StatCard, Surface } from '@/components/ui';
+import { AppHeader, Notice, PAGE_BODY, StatCard, Surface } from '@/components/ui';
 import { getEffectivenessMetrics } from '@/lib/metrics';
 import { toFa } from '@/lib/format';
+import { GlassLink } from '@/components/glass';
 
 const prisma = new PrismaClient();
 export const dynamic = 'force-dynamic';
@@ -56,8 +56,8 @@ export default async function StatsPage() {
     <div className="app-bg flex min-h-screen flex-col">
       <AppHeader title="آمار و داده‌های باز" eyebrow="قابل استناد برای مطالبه‌گری" icon={BarChart3} backHref="/public/list" />
 
-      <main className="mx-auto w-full max-w-5xl space-y-5 p-4 pb-24">
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <main className={`${PAGE_BODY} space-y-5`}>
+        <div className="grid grid-cols-2 gap-3">
           <StatCard label="کل گزارش‌ها" value={toFa(totalReports)} icon={BarChart3} />
           <StatCard label="امروز" value={toFa(todayReports)} icon={Clock3} tone="teal" />
           <StatCard label="دسته فعال" value={toFa(categoryStats.filter((c) => c.count > 0).length)} icon={TrendingUp} tone="amber" />
@@ -69,7 +69,7 @@ export default async function StatsPage() {
           <p className="mt-1 text-xs leading-6 text-slate-500">
             تعداد گزارش به‌تنهایی معیار موفقیت نیست؛ این شاخص‌ها نشان می‌دهند گزارش‌ها چقدر به نتیجه رسیده‌اند.
           </p>
-          <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-5">
+          <div className="mt-3 grid grid-cols-2 gap-3">
             <StatCard label="گزارش‌های حل‌شده" value={percent(effectiveness.resolutionRate)} icon={CheckCircle2} tone="teal" />
             <StatCard label="میانهٔ زمان تا اولین پاسخ" value={formatDuration(effectiveness.medianFirstResponseHours)} icon={Clock3} />
             <StatCard label="میانهٔ زمان تا رفع" value={formatDuration(effectiveness.medianResolveHours)} icon={TrendingUp} tone="amber" />
@@ -92,7 +92,7 @@ export default async function StatsPage() {
           <StatsChart data={categoryStats} />
         </Surface>
 
-        <div className="grid gap-4 md:grid-cols-[1fr_1.1fr]">
+        <div className="grid gap-4">
           <Surface className="p-4">
             <h2 className="mb-3 font-extrabold text-slate-950">ایستگاه‌های پرتکرار</h2>
             {topStations.length === 0 ? (
@@ -122,21 +122,13 @@ export default async function StatsPage() {
             <p className="mt-2 text-xs leading-6 text-slate-600">
               گزارش‌ها بدون اطلاعات هویتی و کاملاً ناشناس منتشر می‌شوند. مختصات دقیق موارد حساس در خروجی عمومی جهت حفظ امنیت مسافران حذف شده است.
             </p>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <Link 
-                href="/api/export?format=csv"
-                className="btn btn-dark pressable min-h-12 gap-2 px-4 py-3 text-xs font-black"
-              >
-                <Table size={16} />
-                دریافت خروجی CSV
-              </Link>
-              <Link 
-                href="/api/export?format=json"
-                className="btn btn-neutral pressable min-h-12 gap-2 px-4 py-3 text-xs font-black"
-              >
-                <FileJson size={16} />
-                دریافت خروجی JSON
-              </Link>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <GlassLink href="/api/export?format=csv" hard tone="accent" size="touch" block icon={<Table size={16} />}>
+                خروجی CSV
+              </GlassLink>
+              <GlassLink href="/api/export?format=json" hard size="touch" block icon={<FileJson size={16} />}>
+                خروجی JSON
+              </GlassLink>
             </div>
           </Surface>
         </div>

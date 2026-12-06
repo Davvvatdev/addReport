@@ -64,14 +64,14 @@ export default function HomeCrowdTap() {
   }
 
   if (!ready) {
-    return <div aria-hidden className="h-[132px] animate-pulse rounded-[24px] bg-white ring-1 ring-slate-200/70" />;
+    return <div aria-hidden className="h-[132px] animate-pulse rounded-[24px] glass-frame ring-1 ring-slate-200/70" />;
   }
 
   if (!line) {
     return (
       <Link
         href="/crowd"
-        className="pressable flex items-center gap-3 rounded-[24px] bg-white ring-1 ring-slate-200/70 shadow-sm shadow-slate-200/40 p-4 hover:bg-slate-50"
+        className="pressable flex items-center gap-3 rounded-[24px] glass-frame ring-1 ring-slate-200/70 shadow-sm shadow-slate-200/40 p-4 hover:bg-slate-50"
       >
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
           <Users size={18} aria-hidden />
@@ -88,7 +88,7 @@ export default function HomeCrowdTap() {
   const shortName = line.name.split('(')[0].trim();
 
   return (
-    <section aria-labelledby="crowd-tap-title" className="rounded-[24px] bg-white ring-1 ring-slate-200/70 shadow-sm shadow-slate-200/40 p-4">
+    <section aria-labelledby="crowd-tap-title" className="rounded-[24px] glass-frame ring-1 ring-slate-200/70 shadow-sm shadow-slate-200/40 p-4">
       <div className="flex items-center justify-between gap-2">
         <p id="crowd-tap-title" className="text-sm font-black text-slate-900">توی قطاری؟ شلوغی رو بگو</p>
         <Link href="/crowd" className="flex min-w-0 items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-200">

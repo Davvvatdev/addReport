@@ -19,6 +19,7 @@
     "@serwist/sw": "^9.5.12",
     "bcryptjs": "^3.0.3",
     "dexie": "^4.4.6",
+    "glisse": "^1.0.2",
     "jose": "^6.2.12",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.47.0",

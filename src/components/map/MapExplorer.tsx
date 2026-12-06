@@ -6,6 +6,9 @@ import { toFa } from '@/lib/format';
 import { STATUSES, STATUS_LABEL } from '@/lib/report-meta';
 import { SEVERITY_COLOR } from './colors';
 import type { MapPoint } from './types';
+import { MapPinned } from 'lucide-react';
+import { AppHeader } from '@/components/ui';
+import { GlassSelect } from '@/components/glass';
 
 const LeafletMap = dynamic(() => import('./LeafletMap'), {
   ssr: false,
@@ -56,37 +59,40 @@ export default function MapExplorer({ points, categories, now, limit }: {
   const unplaced = filtered.length - exact.length - approx.length;
 
   return (
-    // ۶rem پایین برای نوار ناوبری شناور
-    <main className="flex h-[calc(100dvh-6rem)] min-h-[32rem] flex-col">
-      <header className="space-y-2 border-b border-slate-200 bg-white px-3 py-2.5">
-        <div className="mx-auto flex w-full max-w-3xl items-baseline justify-between gap-2">
-          <h1 className="text-lg font-extrabold text-slate-950">نقشه گزارش‌ها</h1>
-          <p className="text-xs font-bold text-slate-500" role="status">
+    // نقشه تا پایین صفحه می‌رود و نوار ناوبری شیشه‌ای روی آن شناور است
+    <main className="flex h-[100dvh] min-h-[32rem] flex-col">
+      <AppHeader
+        hideBack
+        title="نقشه گزارش‌ها"
+        icon={MapPinned}
+        eyebrow={
+          <span role="status">
             {toFa(exact.length)} مکان دقیق
             {withStations && ` · ${toFa(approx.length)} در سطح ایستگاه`}
-          </p>
+          </span>
+        }
+      >
+        <div className="grid grid-cols-3 gap-2">
+          <GlassSelect size="lg" placeholder="دسته‌ها" value={category} onValueChange={setCategory} options={categories.map((c) => [c.id, c.title])} />
+          <GlassSelect size="lg" placeholder="وضعیت" value={status} onValueChange={setStatus} options={STATUSES.map((s) => [s, STATUS_LABEL[s]])} />
+          <GlassSelect size="lg" placeholder="زمان" value={days} onValueChange={setDays} options={RANGES} />
         </div>
-        <div className="mx-auto grid w-full max-w-3xl grid-cols-3 gap-2">
-          <Select label="همه دسته‌ها" value={category} onChange={setCategory} options={categories.map((c) => [c.id, c.title])} />
-          <Select label="همه وضعیت‌ها" value={status} onChange={setStatus} options={STATUSES.map((s) => [s, STATUS_LABEL[s]])} />
-          <Select label="همه زمان‌ها" value={days} onChange={setDays} options={RANGES} />
-        </div>
-        <label className="mx-auto flex w-full max-w-3xl items-center gap-2 text-xs font-bold text-slate-700">
+        <label className="mt-2 flex items-center gap-2 text-xs font-bold text-slate-700">
           <input type="checkbox" checked={withStations} onChange={(e) => setWithStations(e.target.checked)} className="h-4 w-4 accent-blue-600" />
           نمایش گزارش‌های بدون GPS روی ایستگاه (تقریبی)
         </label>
-      </header>
+      </AppHeader>
 
-      <div className="relative isolate flex-1">
+      <div className="map-stage relative isolate flex-1">
         <LeafletMap exact={exact} approx={withStations ? approx : []} />
 
         {filtered.length === 0 && (
-          <p className="absolute inset-x-6 top-4 z-[500] rounded-2xl bg-white p-3 text-center text-sm font-bold text-slate-700 shadow-md">
+          <p className="absolute inset-x-6 top-24 z-[500] rounded-2xl glass-frame p-3 text-center text-sm font-bold text-slate-700">
             برای این فیلتر گزارشی پیدا نشد.
           </p>
         )}
 
-        <div className="pointer-events-none absolute bottom-6 right-2 z-[500] space-y-1 rounded-xl border border-slate-200 bg-white/95 p-2 text-[11px] font-bold text-slate-700 shadow-md">
+        <div className="pointer-events-none absolute top-3 right-3 z-[500] space-y-1 rounded-2xl glass-frame px-2.5 py-2 text-[11px] font-bold text-slate-700">
           <p className="flex gap-2">
             {LEGEND.map(([key, label]) => (
               <span key={key} className="flex items-center gap-1">
@@ -96,7 +102,7 @@ export default function MapExplorer({ points, categories, now, limit }: {
             ))}
           </p>
           <p className="flex items-center gap-1">
-            <span className="h-3.5 w-3.5 rounded-full border-2 border-dashed border-blue-600 bg-blue-100" />
+            <span className="station-pin-swatch" />
             تعداد در ایستگاه (بدون GPS)
           </p>
           {withStations && unplaced > 0 && <p className="font-medium text-slate-500">{toFa(unplaced)} گزارش بدون مکان</p>}
@@ -104,24 +110,5 @@ export default function MapExplorer({ points, categories, now, limit }: {
         </div>
       </div>
     </main>
-  );
-}
-
-function Select({ label, value, onChange, options }: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  options: string[][];
-}) {
-  return (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      aria-label={label}
-      className="min-h-11 min-w-0 rounded-xl border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700"
-    >
-      <option value="">{label}</option>
-      {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-    </select>
   );
 }

@@ -1,13 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import {
-  ArrowRight,
   CheckCircle2,
   Loader2,
   MapPin,
-  Radio,
   RefreshCw,
   Train,
   TramFront,
@@ -26,6 +23,7 @@ import {
 import { timeAgoFa, toFa } from '@/lib/format';
 import type { Meta, Mode } from '@/lib/types';
 import { Notice } from '@/components/ui';
+import { GlassSegmented, GlassSelect } from '@/components/glass';
 
 const LAST_LINE_KEY = 'crowd_last_line_v1';
 
@@ -167,62 +165,25 @@ export default function CrowdReporter({ initialLive }: { initialLive: LiveLineCr
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <Link
-            href="/"
-            aria-label="بازگشت به خانه"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 active:scale-95"
-          >
-            <ArrowRight size={20} />
-          </Link>
-          <div>
-            <h1 className="text-xl font-black text-slate-950">شلوغی زنده داخل وسیله</h1>
-            <p className="text-xs font-medium text-slate-500">با یک ضربه به بقیه مسافران خبر بده</p>
-          </div>
-        </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-700 ring-1 ring-emerald-200">
-          <Radio size={13} className="animate-pulse" />
-          زنده
-        </span>
-      </header>
 
       {/* کارت ثبت سریع */}
-      <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-200/50">
+      <section className="space-y-4 rounded-3xl border border-slate-200 glass-frame p-4 shadow-sm shadow-slate-200/50">
         {/* ۱. وسیله نقلیه */}
-        <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('metro');
-              setLineId(null);
-              setDirection(null);
-              setStationId('');
-            }}
-            className={`flex min-h-11 items-center justify-center gap-2 rounded-xl text-xs font-black transition ${
-              mode === 'metro' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'
-            }`}
-          >
-            <Train size={16} />
-            مترو
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('brt');
-              setLineId(null);
-              setDirection(null);
-              setStationId('');
-              setCarPosition(null);
-            }}
-            className={`flex min-h-11 items-center justify-center gap-2 rounded-xl text-xs font-black transition ${
-              mode === 'brt' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600'
-            }`}
-          >
-            <TramFront size={16} />
-            اتوبوس / BRT
-          </button>
-        </div>
+        <GlassSegmented
+          label="نوع وسیله"
+          value={mode}
+          onValueChange={(m) => {
+            setMode(m);
+            setLineId(null);
+            setDirection(null);
+            setStationId('');
+            if (m === 'brt') setCarPosition(null);
+          }}
+          items={[
+            { value: 'metro', label: <span className="inline-flex items-center gap-1.5 font-black"><Train size={16} />مترو</span> },
+            { value: 'brt', label: <span className="inline-flex items-center gap-1.5 font-black"><TramFront size={16} />اتوبوس / BRT</span> },
+          ]}
+        />
 
         {/* ۲. انتخاب خط */}
         <div className="space-y-2">
@@ -296,18 +257,13 @@ export default function CrowdReporter({ initialLive }: { initialLive: LiveLineCr
                   <MapPin size={12} />
                   ایستگاه فعلی یا بعدی (اختیاری)
                 </span>
-                <select
+                <GlassSelect
+                  size="lg"
+                  placeholder="فرقی نمی‌کند"
                   value={stationId}
-                  onChange={(e) => setStationId(e.target.value)}
-                  className="min-h-10 w-full rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800 focus:border-blue-500 focus:outline-none"
-                >
-                  <option value="">فرقی نمی‌کند</option>
-                  {lineStations.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={setStationId}
+                  options={lineStations.map((st) => [st.id, st.name])}
+                />
               </label>
 
               {mode === 'metro' && (
@@ -386,33 +342,24 @@ export default function CrowdReporter({ initialLive }: { initialLive: LiveLineCr
             type="button"
             onClick={refreshLive}
             disabled={refreshing}
-            className="pressable flex min-h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700"
+            className="pressable flex min-h-9 items-center gap-1.5 rounded-xl border border-slate-200 glass-frame px-3 text-xs font-bold text-slate-700"
           >
             <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} />
             بروزرسانی
           </button>
         </div>
 
-        <div className="flex gap-1.5">
-          {([
-            ['all', 'همه خطوط'],
-            ['metro', 'فقط مترو'],
-            ['brt', 'اتوبوس و BRT'],
-          ] as const).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setFilterMode(id)}
-              className={`rounded-full px-3 py-1 text-xs font-bold transition ${
-                filterMode === id
-                  ? 'bg-blue-600 text-white'
-                  : 'border border-slate-200 bg-white text-slate-600'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <GlassSegmented
+          size="lg"
+          label="فیلتر خطوط"
+          value={filterMode}
+          onValueChange={setFilterMode}
+          items={[
+            { value: 'all', label: 'همه خطوط' },
+            { value: 'metro', label: 'فقط مترو' },
+            { value: 'brt', label: 'اتوبوس و BRT' },
+          ]}
+        />
 
         {filteredLive.length === 0 ? (
           <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-white p-6 text-center">
@@ -433,7 +380,7 @@ export default function CrowdReporter({ initialLive }: { initialLive: LiveLineCr
               return (
                 <li
                   key={item.key}
-                  className="flex items-stretch gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm shadow-slate-200/40"
+                  className="flex items-stretch gap-3 rounded-2xl border border-slate-200 glass-frame p-3.5 shadow-sm shadow-slate-200/40"
                 >
                   <span
                     aria-hidden

@@ -121,7 +121,7 @@ export default async function AnalyticsPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-100">
-      <AppHeader title="تحلیل و پایش شبکه" eyebrow="۳۰ روز اخیر" icon={BarChart3} backHref="/admin" dark />
+      <AppHeader wide title="تحلیل و پایش شبکه" eyebrow="۳۰ روز اخیر" icon={BarChart3} backHref="/admin" dark />
 
       <main className="mx-auto w-full max-w-7xl space-y-4 p-4">
         {spikes.length > 0 && (

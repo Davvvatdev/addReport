@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Vazirmatn } from "next/font/google";
+import "glisse/styles.css";
 import "./globals.css";
 import SyncManager from "@/components/SyncManager";
 import BottomNav from "@/components/BottomNav";
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="fa"
       dir="rtl"
       className={`${vazirmatn.variable} h-full antialiased font-sans`}
+      data-theme="light"
       suppressHydrationWarning
     >
       <head>

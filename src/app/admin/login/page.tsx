@@ -10,7 +10,7 @@ export default function AdminLoginPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-100">
-      <AppHeader title="ورود به داشبورد مدیریت" eyebrow="دسترسی محدود" icon={ShieldCheck} dark />
+      <AppHeader wide title="ورود به داشبورد مدیریت" eyebrow="دسترسی محدود" icon={ShieldCheck} dark />
 
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-5 p-4">
         <form action={formAction} className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">

@@ -17,9 +17,9 @@ const STATION_LIST_MAX = 5;
 const stationIcon = (count: number) =>
   L.divIcon({
     className: '',
-    html: `<div style="width:34px;height:34px;border-radius:50%;background:rgba(219,234,254,.95);border:2px dashed #2563eb;color:#1e3a8a;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;">${toFa(count)}</div>`,
-    iconSize: [34, 34],
-    iconAnchor: [17, 17],
+    html: `<div class="station-pin">${toFa(count)}</div>`,
+    iconSize: [36, 36],
+    iconAnchor: [18, 18],
   });
 
 /** با تغییر فیلتر، نقشه روی نقاط موجود تنظیم می‌شود */
@@ -84,7 +84,7 @@ export default function LeafletMap({ exact, approx }: { exact: MapPoint[]; appro
           key={p.id}
           center={p.gps!}
           radius={8}
-          pathOptions={{ color: '#ffffff', weight: 2, fillColor: SEVERITY_COLOR[p.severity] ?? '#64748b', fillOpacity: 0.95 }}
+          pathOptions={{ color: '#ffffff', weight: 2.5, fillColor: SEVERITY_COLOR[p.severity] ?? '#64748b', fillOpacity: 0.95 }}
         >
           <Popup>
             <div dir="rtl" className="min-w-52 text-right font-sans">

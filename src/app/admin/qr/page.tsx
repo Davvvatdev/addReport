@@ -38,7 +38,7 @@ export default async function QrPage({ searchParams }: { searchParams: Promise<{
 
   return (
     <main className="app-bg min-h-screen">
-      <AppHeader title="QR ایستگاه‌ها" eyebrow="ثبت گزارش با یک اسکن" icon={QrCode} backHref="/admin" />
+      <AppHeader wide title="QR ایستگاه‌ها" eyebrow="ثبت گزارش با یک اسکن" icon={QrCode} backHref="/admin" />
       <div className="mx-auto w-full max-w-4xl space-y-4 p-4 pb-24">
         <Surface className="p-4 print:hidden">
           <form action="/admin/qr" className="flex gap-2">

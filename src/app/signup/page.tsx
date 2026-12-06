@@ -5,16 +5,17 @@ import Link from 'next/link';
 import { UserPlus } from 'lucide-react';
 import { signup } from '@/app/actions/auth';
 import { AppHeader, Notice } from '@/components/ui';
+import { GlassButton } from '@/components/glass';
 
 export default function SignupPage() {
   const [state, formAction, pending] = useActionState(signup, undefined);
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50">
+    <div className="app-bg flex min-h-screen flex-col">
       <AppHeader title="ساخت حساب کاربری" eyebrow="باشگاه شهروندی دیده‌بان" icon={UserPlus} />
 
-      <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-5 p-4">
-        <form action={formAction} className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-5 px-4 pt-4 pb-24">
+        <form action={formAction} className="flex flex-col gap-4 rounded-2xl border border-slate-200 glass-frame p-5 shadow-sm">
           <div>
             <label htmlFor="username" className="mb-1.5 block text-xs font-bold text-slate-700">
               نام کاربری دلخواه
@@ -56,13 +57,9 @@ export default function SignupPage() {
             <Notice tone="danger" role="alert" className="text-sm">{state.error}</Notice>
           )}
 
-          <button
-            type="submit"
-            disabled={pending}
-            className="btn btn-primary pressable min-h-12"
-          >
+          <GlassButton type="submit" tone="primary" size="touch" block loading={pending}>
             {pending ? 'در حال ساخت حساب…' : 'ثبت‌نام'}
-          </button>
+          </GlassButton>
         </form>
 
         <p className="text-center text-sm text-slate-600">
