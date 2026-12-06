@@ -29,7 +29,12 @@ function activeTab(pathname: string | null): string | null {
 export default function BottomNav() {
   const pathname = usePathname();
 
-  if (pathname?.startsWith('/feedback') || pathname?.startsWith('/dashboard') || pathname?.startsWith('/admin')) {
+  if (
+    pathname?.startsWith('/feedback') ||
+    pathname?.startsWith('/dashboard') ||
+    pathname?.startsWith('/admin') ||
+    pathname?.startsWith('/urbanism')
+  ) {
     return null;
   }
 
