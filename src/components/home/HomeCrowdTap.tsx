@@ -5,9 +5,9 @@ import Link from 'next/link';
 import { cachedMeta, getReporterToken, loadMeta } from '@/lib/client';
 import { lineHeadline, lineShortName, type CrowdingLevel, type LineCrowding } from '@/lib/crowding';
 import { readLastLine, writeLastLine } from '@/lib/crowd-prefs';
-import type { MetaLine } from '@/lib/types';
-import { ArrowLeftRight, ChevronDown, ChevronLeft, Train, TramFront } from 'lucide-react';
-import { GlassButton, GlassSegmented } from '@/components/glass';
+import type { MetaLine, MetaStation } from '@/lib/types';
+import { ArrowLeftRight, ChevronDown, ChevronLeft } from 'lucide-react';
+import LinePicker, { StillOnLine } from '@/components/crowd/LinePicker';
 import { LevelPicker, StatusHero } from '@/components/crowd/CrowdStatus';
 
 /** کارت «خط من» در صفحهٔ اول: وضعیت زنده + ثبت یک‌ضربه */
@@ -17,34 +17,44 @@ export default function HomeCrowdTap({ board: initialBoard }: { board: LineCrowd
   const [direction, setDirection] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [lines, setLines] = useState<MetaLine[]>([]);
+  const [stations, setStations] = useState<MetaStation[]>([]);
   const [picking, setPicking] = useState(false);
-  const [group, setGroup] = useState<'metro' | 'brt'>('metro');
+  /** خط ذخیره‌شده کهنه است؛ مسافر شاید جابه‌جا شده */
+  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState<CrowdingLevel | null>(null);
   const [sent, setSent] = useState<CrowdingLevel | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const apply = (lines: MetaLine[]) => {
+    const apply = (lines: MetaLine[], stations: MetaStation[]) => {
       const saved = readLastLine();
       const found = saved ? lines.find((l) => l.id === saved.lineId) : null;
       setLines(lines);
+      setStations(stations);
       setLine(found ?? null);
-      if (found) setGroup(found.mode === 'metro' ? 'metro' : 'brt');
       setDirection(found ? saved!.direction : null);
+      setConfirming(!!found && !saved!.fresh);
       setReady(true);
     };
     const cached = cachedMeta();
-    if (cached) queueMicrotask(() => apply(cached.lines));
-    loadMeta().then((m) => (m ? apply(m.lines) : setReady(true)));
+    if (cached) queueMicrotask(() => apply(cached.lines, cached.stations));
+    loadMeta().then((m) => (m ? apply(m.lines, m.stations) : setReady(true)));
   }, []);
 
   function chooseLine(l: MetaLine) {
     setLine(l);
     setDirection(null);
     setPicking(false);
+    setConfirming(false);
     setSent(null);
     setError(null);
     writeLastLine({ lineId: l.id, direction: null });
+  }
+
+  function confirmSame() {
+    if (!line) return;
+    setConfirming(false);
+    writeLastLine({ lineId: line.id, direction });
   }
 
   function chooseDirection(dir: string) {
@@ -70,6 +80,7 @@ export default function HomeCrowdTap({ board: initialBoard }: { board: LineCrowd
       const data = await res.json().catch(() => ({}));
       if (Array.isArray(data.lines)) setBoard(data.lines);
       setSent(level);
+      writeLastLine({ lineId: line.id, direction });
     } catch {
       setError('اینترنت وصل نیست.');
     } finally {
@@ -79,43 +90,24 @@ export default function HomeCrowdTap({ board: initialBoard }: { board: LineCrowd
 
   if (!ready) return <div aria-hidden className="glass-frame h-[236px] animate-pulse rounded-[26px]" />;
 
-  if (!line || picking) {
-    const num = (l: MetaLine) => Number((l.id.match(/\d+/) ?? ['999'])[0]);
-    const options = lines.filter((l) => (l.mode === 'metro' ? 'metro' : 'brt') === group).sort((a, b) => num(a) - num(b));
+  if (line && confirming && !picking) {
     return (
-      <section className="glass-frame swap-in space-y-4 rounded-[26px] p-5">
-        <div className="space-y-1">
-          <p className="text-[20px] font-black leading-tight text-slate-900">الان توی کدوم خطی؟</p>
-          <p className="text-[13px] text-slate-500">یک بار انتخاب کن؛ از این به بعد همین‌جاست.</p>
-        </div>
-        <GlassSegmented
-          label="نوع وسیله"
-          value={group}
-          onValueChange={setGroup}
-          items={[
-            { value: 'metro', label: <span className="inline-flex items-center gap-1.5 text-[13px] font-black"><Train size={15} />مترو</span> },
-            { value: 'brt', label: <span className="inline-flex items-center gap-1.5 text-[13px] font-black"><TramFront size={15} />اتوبوس / BRT</span> },
-          ]}
+      <section className="glass-frame rounded-[26px] p-5">
+        <StillOnLine line={line} direction={direction} onYes={confirmSame} onChange={() => setPicking(true)} />
+      </section>
+    );
+  }
+
+  if (!line || picking) {
+    return (
+      <section className="glass-frame rounded-[26px] p-5">
+        <LinePicker
+          lines={lines}
+          stations={stations}
+          currentId={line?.id ?? null}
+          onPick={(l) => chooseLine(l)}
+          onCancel={line ? () => setPicking(false) : undefined}
         />
-        <div className="grid grid-cols-3 gap-2">
-          {options.map((l) => (
-            <button
-              key={l.id}
-              type="button"
-              onClick={() => chooseLine(l)}
-              aria-pressed={l.id === line?.id}
-              className={`flex min-h-12 items-center justify-center gap-2 rounded-2xl px-2 text-[13px] font-black text-slate-800 transition active:scale-[0.97] ${l.id === line?.id ? 'bg-blue-100 ring-2 ring-blue-400/60' : 'bg-slate-100/80'}`}
-            >
-              <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: l.color ?? '#3b82f6' }} />
-              <span className="truncate">{lineShortName(l.name)}</span>
-            </button>
-          ))}
-        </div>
-        {line && (
-          <GlassButton size="md" block onClick={() => setPicking(false)}>
-            انصراف
-          </GlassButton>
-        )}
       </section>
     );
   }
@@ -134,7 +126,7 @@ export default function HomeCrowdTap({ board: initialBoard }: { board: LineCrowd
           <button
             id="my-line"
             type="button"
-            onClick={() => { setGroup(line.mode === 'metro' ? 'metro' : 'brt'); setPicking(true); }}
+            onClick={() => setPicking(true)}
             aria-label={`تغییر خط؛ الان ${lineShortName(line.name)}`}
             className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-slate-100/80 py-1 pr-3 pl-2 text-[14px] font-black text-slate-900 transition active:scale-[0.97]"
           >

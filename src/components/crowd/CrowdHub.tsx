@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, ChevronDown, Info, Loader2, LocateFixed, RefreshCw, Train, TramFront } from 'lucide-react';
+import { CheckCircle2, ChevronDown, Info, LocateFixed, RefreshCw } from 'lucide-react';
 import { cachedMeta, distanceKm, getReporterToken, loadMeta } from '@/lib/client';
 import {
   CROWDING_MAP,
@@ -12,6 +12,7 @@ import {
   type LineCrowding,
 } from '@/lib/crowding';
 import { readLastLine, writeLastLine } from '@/lib/crowd-prefs';
+import LinePicker, { StillOnLine } from './LinePicker';
 import { timeAgoFa, toFa } from '@/lib/format';
 import type { Meta } from '@/lib/types';
 import { Section } from '@/components/ui';
@@ -42,7 +43,8 @@ export default function CrowdHub({ initialLines }: { initialLines: LineCrowding[
   const [lineId, setLineId] = useState<string | null>(null);
   const [direction, setDirection] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
-  const [pickGroup, setPickGroup] = useState<Group>('metro');
+  /** خط ذخیره‌شده کهنه است؛ مسافر شاید جابه‌جا شده */
+  const [confirming, setConfirming] = useState(false);
   const [boardGroup, setBoardGroup] = useState<Group>('metro');
 
   const [showDetails, setShowDetails] = useState(false);
@@ -70,7 +72,7 @@ export default function CrowdHub({ initialLines }: { initialLines: LineCrowding[
       if (found) {
         setLineId(found.id);
         setDirection(last.direction);
-        setPickGroup(groupOf(found.mode));
+        setConfirming(!last.fresh);
         setBoardGroup(groupOf(found.mode));
       } else {
         setPicking(true);
@@ -122,11 +124,12 @@ export default function CrowdHub({ initialLines }: { initialLines: LineCrowding[
       .sort((a, b) => (a.lineOrders?.[lineId] ?? 999) - (b.lineOrders?.[lineId] ?? 999));
   }, [meta, lineId]);
 
-  function choose(id: string, dir: string | null) {
+  function choose(id: string, dir: string | null, nearStation?: string) {
     setLineId(id);
     setDirection(dir);
     setPicking(false);
-    setStationId('');
+    setConfirming(false);
+    setStationId(nearStation ?? '');
     setCar('any');
     setSent(null);
     setMessage(null);
@@ -194,6 +197,7 @@ export default function CrowdHub({ initialLines }: { initialLines: LineCrowding[
         setUpdatedAt(new Date().toISOString());
       }
       setSent(level);
+      writeLastLine({ lineId, direction });
       setMessage(
         data.corrected
           ? `رأی قبلیت به «${CROWDING_MAP[level].label}» اصلاح شد.`
@@ -206,7 +210,6 @@ export default function CrowdHub({ initialLines }: { initialLines: LineCrowding[
     }
   }
 
-  const pickLines = (meta?.lines ?? []).filter((l) => groupOf(l.mode) === pickGroup);
   const boardLines = board.filter((l) => groupOf(l.mode) === boardGroup);
   const liveCount = board.filter((l) => l.live.length).length;
 
@@ -214,44 +217,21 @@ export default function CrowdHub({ initialLines }: { initialLines: LineCrowding[
     <div className="flex flex-col gap-7">
       {/* ───── خط من ───── */}
       <section ref={topRef} className="glass-frame scroll-mt-24 space-y-5 rounded-[26px] p-5">
-        {picking || !lineId ? (
-          <div className="space-y-4">
-            <div className="space-y-1">
-              <p className="text-[22px] font-black leading-tight text-slate-900">الان توی کدوم خطی؟</p>
-              <p className="text-[13px] text-slate-500">یک بار انتخاب کن؛ دفعه‌های بعد همین‌جاست.</p>
-            </div>
-            <GlassSegmented
-              label="نوع وسیله"
-              value={pickGroup}
-              onValueChange={setPickGroup}
-              items={[
-                { value: 'metro', label: <span className="inline-flex items-center gap-1.5 text-[13px] font-black"><Train size={15} />مترو</span> },
-                { value: 'brt', label: <span className="inline-flex items-center gap-1.5 text-[13px] font-black"><TramFront size={15} />اتوبوس / BRT</span> },
-              ]}
-            />
-            {!meta ? (
-              <p className="flex items-center gap-2 text-[13px] text-slate-500"><Loader2 size={14} className="animate-spin" /> در حال دریافت خطوط…</p>
-            ) : (
-              <div className="grid grid-cols-3 gap-2">
-                {pickLines.map((l) => (
-                  <button
-                    key={l.id}
-                    type="button"
-                    onClick={() => choose(l.id, null)}
-                    className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-slate-100/80 px-2 text-[13px] font-black text-slate-800 transition active:scale-[0.97]"
-                  >
-                    <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: l.color ?? '#3b82f6' }} />
-                    <span className="truncate">{l.name.split('(')[0].trim()}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-            {lineId && (
-              <GlassButton size="md" block onClick={() => setPicking(false)}>
-                انصراف
-              </GlassButton>
-            )}
-          </div>
+        {lineId && confirming && !picking && metaLine ? (
+          <StillOnLine
+            line={metaLine}
+            direction={direction}
+            onYes={() => { setConfirming(false); writeLastLine({ lineId, direction }); }}
+            onChange={() => setPicking(true)}
+          />
+        ) : picking || !lineId ? (
+          <LinePicker
+            lines={meta?.lines ?? []}
+            stations={meta?.stations ?? []}
+            currentId={lineId}
+            onPick={(l, near) => choose(l.id, null, near)}
+            onCancel={lineId ? () => setPicking(false) : undefined}
+          />
         ) : (
           <>
             <div className="flex items-center justify-between gap-2">
@@ -261,7 +241,7 @@ export default function CrowdHub({ initialLines }: { initialLines: LineCrowding[
               </p>
               <button
                 type="button"
-                onClick={() => { setPickGroup(groupOf(metaLine?.mode ?? 'metro')); setPicking(true); }}
+                onClick={() => setPicking(true)}
                 className="shrink-0 text-[12px] font-bold text-blue-600"
               >
                 تغییر خط
