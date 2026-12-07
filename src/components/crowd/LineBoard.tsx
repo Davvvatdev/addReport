@@ -1,36 +1,35 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ChevronDown, Loader2, MapPin } from 'lucide-react';
-import { CROWDING_MAP, lineHeadline, type HourlyPattern, type LineCrowding } from '@/lib/crowding';
+import { ChevronDown, Loader2 } from 'lucide-react';
+import { CAR_LABEL, CROWD_COLORS, CROWDING_MAP, lineHeadline, type HourlyPattern, type LineCrowding } from '@/lib/crowding';
 import { toFa } from '@/lib/format';
 import { GlassButton } from '@/components/glass';
-import { CarAdvice, HourlyBars, LevelBadge, LiveMeta, VoteSplit } from './CrowdStatus';
+import { HourlyBars } from './CrowdStatus';
+import { timeAgoFa } from '@/lib/format';
 
 type Pattern = { dayType: 'work' | 'thu' | 'fri'; hour: number; hours: HourlyPattern[] };
 
-/** خلاصه یک‌خطی وضعیت خط: زنده، معمول، یا بی‌گزارش */
+/** وضعیت خط در انتهای ردیف: کلمهٔ رنگی (زنده)، خاکستری (معمول)، یا خط تیره */
 function RowSummary({ line }: { line: LineCrowding }) {
   const head = lineHeadline(line);
   if (head) {
     return (
-      <div className="flex flex-col items-end gap-1">
-        <LevelBadge level={head.level} />
-        <span className="text-[10px] font-bold text-slate-500">
-          {toFa(head.reporters)} مسافر · زنده
-        </span>
-      </div>
+      <span className="flex flex-col items-end">
+        <span className="text-[14px] font-black" style={{ color: CROWD_COLORS[head.level] }}>{CROWDING_MAP[head.level].label}</span>
+        <span className="text-[11px] text-slate-400">{toFa(head.reporters)} نفر · {timeAgoFa(head.latestAt)}</span>
+      </span>
     );
   }
   if (line.typical) {
     return (
-      <div className="flex flex-col items-end gap-1">
-        <LevelBadge level={line.typical.level} muted />
-        <span className="text-[10px] font-bold text-slate-400">معمولاً این ساعت</span>
-      </div>
+      <span className="flex flex-col items-end">
+        <span className="text-[14px] font-bold text-slate-400">{CROWDING_MAP[line.typical.level].label}</span>
+        <span className="text-[11px] text-slate-400">معمولاً</span>
+      </span>
     );
   }
-  return <span className="text-[11px] font-bold text-slate-400">بی‌گزارش</span>;
+  return <span className="text-[14px] text-slate-300">—</span>;
 }
 
 function LineDetail({ line, onPick }: { line: LineCrowding; onPick: (lineId: string, direction: string | null) => void }) {
@@ -50,7 +49,7 @@ function LineDetail({ line, onPick }: { line: LineCrowding; onPick: (lineId: str
   }, [line.lineId]);
 
   return (
-    <div className="space-y-4 border-t border-slate-200/70 px-3.5 pb-3.5 pt-3">
+    <div className="space-y-4 bg-slate-100/40 px-4 pb-4 pt-3">
       {line.live.length === 0 && (
         <p className="text-xs leading-6 text-slate-600">
           در ۴۵ دقیقه اخیر کسی از این خط گزارش نداده.
@@ -61,24 +60,17 @@ function LineDetail({ line, onPick }: { line: LineCrowding; onPick: (lineId: str
       )}
 
       {line.live.map((d) => (
-        <div key={d.direction ?? 'all'} className="space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-black text-slate-900">{d.direction ? `به سمت ${d.direction}` : 'جهت نامشخص'}</p>
-            <LevelBadge level={d.level} />
-          </div>
-          <LiveMeta d={d} />
-          {d.reporters > 1 && <VoteSplit d={d} />}
-          <CarAdvice d={d} />
-          {d.stations.length > 0 && (
-            <p className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-slate-600">
-              <MapPin size={12} aria-hidden />
-              {d.stations.map((s) => (
-                <span key={s.name} className="rounded-full bg-slate-100 px-2 py-0.5">
-                  {s.name}: {CROWDING_MAP[s.level].label}
-                </span>
-              ))}
+        <div key={d.direction ?? 'all'} className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[13px] font-bold text-slate-800">{d.direction ? `به سمت ${d.direction}` : 'جهت نامشخص'}</p>
+            <p className="text-[11px] text-slate-500">
+              {toFa(d.reporters)} مسافر · {timeAgoFa(d.latestAt)}
+              {d.confidence === 'low' && ' · هنوز قطعی نیست'}
+              {d.stations[0] && ` · حوالی ${d.stations[0].name}`}
             </p>
-          )}
+            {d.calmestCar && <p className="text-[11px] font-bold text-emerald-600">واگن {CAR_LABEL[d.calmestCar]} خلوت‌تره</p>}
+          </div>
+          <span className="shrink-0 text-[14px] font-black" style={{ color: CROWD_COLORS[d.level] }}>{CROWDING_MAP[d.level].label}</span>
         </div>
       ))}
 
@@ -89,7 +81,7 @@ function LineDetail({ line, onPick }: { line: LineCrowding; onPick: (lineId: str
       ) : null}
 
       <div className="space-y-1.5">
-        <p className="text-[11px] font-black text-slate-600">الان توی این خطی؟ جهتت را بزن تا «خط من» شود:</p>
+        <p className="text-[11px] font-bold text-slate-500">توی این خطی؟ جهتت رو بزن:</p>
         <div className={`grid gap-2 ${line.termini.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
           {line.termini.length === 2 ? (
             line.termini.map((t) => (
@@ -117,32 +109,28 @@ export default function LineBoard({
 }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className="glass-frame divide-y divide-slate-200/70 overflow-hidden rounded-[22px]">
       {lines.map((line) => {
         const isOpen = open === line.lineId;
-        const live = line.live.length > 0;
         return (
-          <li key={line.lineId} className="glass-frame overflow-hidden rounded-2xl border">
+          <li key={line.lineId}>
             <button
               type="button"
               onClick={() => setOpen(isOpen ? null : line.lineId)}
               aria-expanded={isOpen}
-              className="flex w-full items-center gap-3 p-3.5 text-right"
+              className="flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-right transition active:bg-slate-100/70"
             >
-              <span aria-hidden className="h-9 w-1.5 shrink-0 rounded-full" style={{ background: line.color ?? '#3b82f6' }} />
+              <span aria-hidden className="h-3 w-3 shrink-0 rounded-full" style={{ background: line.color ?? '#3b82f6' }} />
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5 text-sm font-black text-slate-900">
-                  {line.shortName}
-                  {live && <span aria-label="گزارش زنده" className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />}
-                </span>
+                <span className="block text-[14px] font-bold text-slate-900">{line.shortName}</span>
                 {line.termini.length === 2 && (
-                  <span className="block truncate text-[11px] font-medium text-slate-500">
+                  <span className="block truncate text-[11px] text-slate-400">
                     {line.termini[0]} ↔ {line.termini[1]}
                   </span>
                 )}
               </span>
               <RowSummary line={line} />
-              <ChevronDown size={16} aria-hidden className={`shrink-0 text-slate-400 transition ${isOpen ? 'rotate-180' : ''}`} />
+              <ChevronDown size={15} aria-hidden className={`shrink-0 text-slate-300 transition ${isOpen ? 'rotate-180' : ''}`} />
             </button>
             {isOpen && <LineDetail line={line} onPick={onPick} />}
           </li>

@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { Camera, FileText, Filter } from 'lucide-react';
+import { Camera, FileText, Filter, ShieldAlert } from 'lucide-react';
+import { lineShortName } from '@/lib/crowding';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { formatJalali, toFa } from '@/lib/format';
-import { AppHeader, Notice, PAGE_BODY, Surface } from '@/components/ui';
+import { AppHeader, PAGE_BODY } from '@/components/ui';
 import { ConfirmButton } from '@/components/CitizenActions';
-import { STATUS_LABEL, STATUSES, isUnanswered, severityCls, severityLabel, statusCls, statusLabel } from '@/lib/report-meta';
+import { STATUS_LABEL, STATUSES, isUnanswered, severityLabel, statusCls, statusLabel } from '@/lib/report-meta';
 import { GlassButton, GlassLink, GlassSelect } from '@/components/glass';
 
 export const metadata: Metadata = { title: 'گزارش‌های عمومی | دیده‌بان حمل‌ونقل تهران' };
@@ -72,6 +73,7 @@ export default async function PublicList({ searchParams }: { searchParams: Promi
     return s ? `/public/list?${s}` : '/public/list';
   };
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const activeFilters = [category, line, station, days, status].filter(Boolean).length;
 
   return (
     <main className="app-bg min-h-screen">
@@ -80,101 +82,91 @@ export default async function PublicList({ searchParams }: { searchParams: Promi
         eyebrow={`${toFa(total)} مورد غیرحساس`}
         icon={FileText}
         hideBack
-        action={<GlassLink href="/public/stats" tone="accent" size="md">داده باز</GlassLink>}
+        action={<Link href="/public/stats" className="text-[12px] font-bold text-blue-600">آمار و داده باز</Link>}
       />
 
       <div className={`${PAGE_BODY} space-y-4`}>
-        <Surface className="p-4">
-          <div className="mb-3 flex items-center justify-between text-sm font-extrabold text-slate-800">
-            <span className="flex items-center gap-2">
-              <Filter size={17} className="text-blue-600" />
-              فیلتر گزارش‌ها
-            </span>
-            {(category || line || station || days || status) && (
-              <Link href="/public/list" className="text-xs font-bold text-rose-700 underline underline-offset-4">
-                پاک کردن فیلترها
-              </Link>
-            )}
-          </div>
-          <form action="/public/list" className="grid grid-cols-2 gap-2">
-            <GlassSelect name="category" defaultValue={category} placeholder="همه دسته‌ها" options={categories.map((c) => [c.id, c.titleFa.replace(/[\p{Extended_Pictographic}️]/gu, '').trim()])} />
-            <GlassSelect name="line" defaultValue={line} placeholder="همه خطوط" options={lines.map((l) => [l.id, l.name])} />
-            <GlassSelect name="station" defaultValue={station} placeholder="همه ایستگاه‌ها" options={stations.map((s) => [s.id, s.name])} />
-            <GlassSelect name="days" defaultValue={days} placeholder="همه زمان‌ها" options={RANGES.filter((r) => r.v).map((r) => [r.v, r.label])} />
-            <GlassSelect name="status" defaultValue={status} placeholder="همه وضعیت‌ها" options={STATUSES.map((s) => [s, STATUS_LABEL[s]])} />
-            <GlassButton type="submit" tone="primary" size="touch" block className="col-span-2">
-              اعمال فیلتر
-            </GlassButton>
-          </form>
-        </Surface>
+        {/* فیلترها و گزارش‌های حساس، هر کدام یک ردیف جمع‌شده */}
+        <div className="glass-frame divide-y divide-slate-200/70 overflow-hidden rounded-[22px]">
+          <details open={activeFilters > 0 || undefined}>
+            <summary className="flex min-h-[52px] cursor-pointer list-none items-center gap-3 px-4 text-[14px] font-bold text-slate-800">
+              <Filter size={16} className="text-slate-500" aria-hidden />
+              <span className="flex-1">فیلتر{activeFilters > 0 && <span className="mr-1 text-blue-600">· {toFa(activeFilters)} فعال</span>}</span>
+              {activeFilters > 0 && (
+                <Link href="/public/list" className="text-[12px] font-bold text-rose-600">پاک کردن</Link>
+              )}
+            </summary>
+            <form action="/public/list" className="grid grid-cols-2 gap-2 px-4 pb-4">
+              <GlassSelect size="lg" name="line" defaultValue={line} placeholder="همه خطوط" options={lines.map((l) => [l.id, lineShortName(l.name)])} />
+              <GlassSelect size="lg" name="status" defaultValue={status} placeholder="همه وضعیت‌ها" options={STATUSES.map((s) => [s, STATUS_LABEL[s]])} />
+              <GlassSelect size="lg" name="category" defaultValue={category} placeholder="همه دسته‌ها" options={categories.map((c) => [c.id, c.titleFa.replace(/[\p{Extended_Pictographic}️]/gu, '').trim()])} />
+              <GlassSelect size="lg" name="days" defaultValue={days} placeholder="همه زمان‌ها" options={RANGES.filter((r) => r.v).map((r) => [r.v, r.label])} />
+              <div className="col-span-2">
+                <GlassSelect size="lg" name="station" defaultValue={station} placeholder="همه ایستگاه‌ها" options={stations.map((s) => [s.id, s.name])} />
+              </div>
+              <GlassButton type="submit" tone="primary" size="touch" block className="col-span-2">
+                نمایش
+              </GlassButton>
+            </form>
+          </details>
 
-        {sensitiveTotal > 0 && (
-        <Notice tone="danger" title="گزارش‌های اجتماعی و امنیتی (تجمیعی)" className="text-sm">
-          <p className="leading-7">
-            {toFa(sensitiveTotal)} گزارش ناشناس ثبت شده است. برای حفظ حریم خصوصی، فقط شمار به تفکیک ایستگاه نمایش داده می‌شود:
-          </p>
-          <ul className="mt-2 flex flex-wrap gap-2">
-            {sensitiveGroups
-              .sort((a, b) => b._count._all - a._count._all)
-              .map((g) => (
-                <li key={g.stationId ?? 'none'} className="rounded-full border border-rose-200/70 bg-white/70 px-3 py-1 font-medium">
-                  {g.stationId ? stationName.get(g.stationId) : 'ایستگاه نامشخص'}: {toFa(g._count._all)}
-                </li>
-              ))}
-          </ul>
-        </Notice>
-        )}
+          {sensitiveTotal > 0 && (
+            <details>
+              <summary className="flex min-h-[52px] cursor-pointer list-none items-center gap-3 px-4 text-[14px] font-bold text-slate-800">
+                <ShieldAlert size={16} className="text-slate-500" aria-hidden />
+                <span className="flex-1">{toFa(sensitiveTotal)} گزارش امنیتی و اجتماعی</span>
+                <span className="text-[12px] font-medium text-slate-400">فقط شمار</span>
+              </summary>
+              <div className="space-y-2 px-4 pb-4">
+                <p className="text-[12px] leading-6 text-slate-500">برای حفظ حریم مسافران، فقط تعداد به تفکیک ایستگاه نمایش داده می‌شود.</p>
+                <ul className="flex flex-wrap gap-1.5">
+                  {sensitiveGroups
+                    .sort((a, b) => b._count._all - a._count._all)
+                    .map((g) => (
+                      <li key={g.stationId ?? 'none'} className="rounded-full bg-slate-100 px-2.5 py-1 text-[12px] text-slate-700">
+                        {g.stationId ? stationName.get(g.stationId) : 'نامشخص'} {toFa(g._count._all)}
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            </details>
+          )}
+        </div>
 
         <ul className="space-y-3">
           {items.map((r) => (
-          <li key={r.id} className="space-y-2 rounded-2xl border border-slate-200 glass-frame p-4">
-            <div className="flex items-start justify-between gap-2">
-              <p className="font-black text-slate-900 leading-7">{r.subcategory.titleFa}</p>
-              <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${severityCls(r.severity)}`}>{severityLabel(r.severity)}</span>
-            </div>
-            <p className="text-xs font-bold text-slate-600">
-              {r.station?.name ?? 'ایستگاه نامشخص'}
-              {r.line ? (
-                <span className="mr-2 inline-flex items-center gap-1">
-                  · <span className="h-2.5 w-2.5 rounded-full shadow-xs" style={{ background: r.line.color ?? '#94a3b8' }} />{r.line.name}
+            <li key={r.id} className="glass-frame space-y-2.5 rounded-[22px] p-4">
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-[15px] font-black leading-7 text-slate-900">{r.subcategory.titleFa}</p>
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${statusCls(r.status)}`}>{statusLabel(r.status)}</span>
+              </div>
+              <p className="flex flex-wrap items-center gap-x-1.5 text-[12px] text-slate-500">
+                {r.line && <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: r.line.color ?? '#94a3b8' }} />}
+                {r.station?.name ?? 'ایستگاه نامشخص'}
+                {r.line && <span>· {lineShortName(r.line.name)}</span>}
+                <span>· {formatJalali(r.occurredAt)}</span>
+                {r.photoUrl && <Camera size={13} className="text-slate-400" aria-label="عکس دارد" />}
+              </p>
+              {r.description && <p className="text-[13px] leading-6 text-slate-700">{r.description}</p>}
+              {r.photoUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={`/api/reports/${r.id}/photo`} alt="عکس پیوست گزارش" loading="lazy" className="max-h-48 w-full rounded-2xl object-cover" />
+              )}
+              {r.statusNote && <p className="rounded-xl bg-slate-100/70 p-2.5 text-[12px] leading-6 text-slate-700"><b>پاسخ:</b> {r.statusNote}</p>}
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] text-slate-400">
+                  شدت {severityLabel(r.severity)}
+                  {isUnanswered(r.status, r.createdAt) && <span className="font-bold text-slate-500"> · بدون پاسخ</span>}
                 </span>
-              ) : null}
-            </p>
-            {r.description && <p className="rounded-xl bg-slate-50 p-3 text-xs leading-6 text-slate-700 font-medium">{r.description}</p>}
-            {r.photoUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={`/api/reports/${r.id}/photo`} alt="عکس پیوست گزارش" loading="lazy" className="max-h-48 w-full rounded-2xl object-cover" />
-            )}
-            <div className="flex items-center justify-between text-xs text-slate-400 font-medium pt-1 border-t border-slate-100">
-              <span>{formatJalali(r.occurredAt)}</span>
-              <span className="flex items-center gap-1.5 text-slate-500 font-bold">
-                {r.photoUrl && <Camera size={14} className="text-slate-400" />}
-                <span className={`rounded-full px-2 py-0.5 text-[11px] ${statusCls(r.status)}`}>
-                  {statusLabel(r.status)}
-                </span>
-                {isUnanswered(r.status, r.createdAt) && (
-                  <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] text-rose-800">بدون پاسخ</span>
-                )}
-              </span>
-            </div>
-            {r.statusNote && <p className="text-xs leading-6 text-slate-600"><b>پاسخ:</b> {r.statusNote}</p>}
-            {!['resolved', 'rejected'].includes(r.status) && (
-              <ConfirmButton reportId={r.id} initialCount={r._count.confirmations} />
-            )}
-          </li>
+                {!['resolved', 'rejected'].includes(r.status) && <ConfirmButton reportId={r.id} initialCount={r._count.confirmations} />}
+              </div>
+            </li>
           ))}
           {items.length === 0 && (
-            <li className="flex flex-col items-center justify-center gap-4 rounded-xl border-2 border-dashed border-slate-200 bg-white p-10 text-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-50 text-slate-400">
-                <FileText size={32} />
-              </div>
-              <div>
-                <p className="font-extrabold text-slate-700">هیچ گزارشی یافت نشد</p>
-                <p className="mt-1 text-sm text-slate-500">برای این فیلتر هنوز هیچکس گزارشی ثبت نکرده است.</p>
-              </div>
-              <GlassLink href="/report" tone="primary" className="mt-2">
-                اولین گزارش را ثبت کنید
-              </GlassLink>
+            <li className="glass-frame flex flex-col items-center gap-3 rounded-[22px] p-8 text-center">
+              <p className="text-[15px] font-black text-slate-700">گزارشی پیدا نشد</p>
+              <p className="text-[13px] text-slate-500">برای این فیلتر هنوز کسی گزارش نداده.</p>
+              <GlassLink href="/report" tone="primary">ثبت گزارش</GlassLink>
             </li>
           )}
         </ul>

@@ -2,54 +2,34 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Check, ChevronLeft, Loader2, Users } from 'lucide-react';
 import { cachedMeta, getReporterToken, loadMeta } from '@/lib/client';
-import { CONFIDENCE_LABEL, CROWD_COLORS, CROWDING_LEVELS, CROWDING_MAP, lineHeadline, type CrowdingLevel, type LineCrowding } from '@/lib/crowding';
-import { readLastLine } from '@/lib/crowd-prefs';
-import { timeAgoFa, toFa } from '@/lib/format';
+import { lineHeadline, lineShortName, type CrowdingLevel, type LineCrowding } from '@/lib/crowding';
+import { readLastLine, writeLastLine } from '@/lib/crowd-prefs';
 import type { MetaLine } from '@/lib/types';
+import { ArrowLeftRight, ChevronDown, ChevronLeft, Train, TramFront } from 'lucide-react';
+import { GlassButton, GlassSegmented } from '@/components/glass';
+import { LevelPicker, StatusHero } from '@/components/crowd/CrowdStatus';
 
-/** وضعیت زنده خط من (همان جهت، یا شدیدترین جهت) در یک خط کوتاه */
-function MyLineStatus({ line, direction }: { line: LineCrowding | undefined; direction: string | null }) {
-  if (!line) return null;
-  // همان جهت؛ اگر نبود، رأی‌های بی‌جهتِ همین خط
-  const d = direction
-    ? line.live.find((x) => x.direction === direction) ?? line.live.find((x) => x.direction === null) ?? null
-    : lineHeadline(line);
-  if (d) {
-    return (
-      <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-[11px] font-bold text-slate-600">
-        <span>الان:</span>
-        <span className="font-black" style={{ color: CROWD_COLORS[d.level] }}>{CROWDING_MAP[d.level].label}</span>
-        <span className="font-medium text-slate-500">· {toFa(d.reporters)} مسافر · {timeAgoFa(d.latestAt)} · {CONFIDENCE_LABEL[d.confidence]}</span>
-      </p>
-    );
-  }
-  if (line.typical) {
-    return (
-      <p className="mt-2 text-[11px] font-bold text-slate-500">
-        گزارش زنده نیست · معمولاً این ساعت <span className="font-black text-slate-700">{CROWDING_MAP[line.typical.level].label}</span>
-      </p>
-    );
-  }
-  return <p className="mt-2 text-[11px] font-medium text-slate-500">هنوز کسی از این خط گزارش نداده؛ اولین نفر باش.</p>;
-}
-
-/** ثبت یک‌ضربه‌ای شلوغی برای آخرین خطی که کاربر در /crowd انتخاب کرده */
+/** کارت «خط من» در صفحهٔ اول: وضعیت زنده + ثبت یک‌ضربه */
 export default function HomeCrowdTap({ board: initialBoard }: { board: LineCrowding[] }) {
   const [board, setBoard] = useState(initialBoard);
   const [line, setLine] = useState<MetaLine | null>(null);
   const [direction, setDirection] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  const [lines, setLines] = useState<MetaLine[]>([]);
+  const [picking, setPicking] = useState(false);
+  const [group, setGroup] = useState<'metro' | 'brt'>('metro');
   const [busy, setBusy] = useState<CrowdingLevel | null>(null);
-  const [done, setDone] = useState<CrowdingLevel | null>(null);
+  const [sent, setSent] = useState<CrowdingLevel | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const apply = (lines: MetaLine[]) => {
       const saved = readLastLine();
       const found = saved ? lines.find((l) => l.id === saved.lineId) : null;
+      setLines(lines);
       setLine(found ?? null);
+      if (found) setGroup(found.mode === 'metro' ? 'metro' : 'brt');
       setDirection(found ? saved!.direction : null);
       setReady(true);
     };
@@ -57,6 +37,21 @@ export default function HomeCrowdTap({ board: initialBoard }: { board: LineCrowd
     if (cached) queueMicrotask(() => apply(cached.lines));
     loadMeta().then((m) => (m ? apply(m.lines) : setReady(true)));
   }, []);
+
+  function chooseLine(l: MetaLine) {
+    setLine(l);
+    setDirection(null);
+    setPicking(false);
+    setSent(null);
+    setError(null);
+    writeLastLine({ lineId: l.id, direction: null });
+  }
+
+  function chooseDirection(dir: string) {
+    setDirection(dir);
+    setSent(null);
+    if (line) writeLastLine({ lineId: line.id, direction: dir });
+  }
 
   async function submit(level: CrowdingLevel) {
     if (!line || busy) return;
@@ -66,14 +61,7 @@ export default function HomeCrowdTap({ board: initialBoard }: { board: LineCrowd
       const res = await fetch('/api/crowding', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          lineId: line.id,
-          stationId: null,
-          direction,
-          level,
-          carPosition: null,
-          reporterToken: getReporterToken(),
-        }),
+        body: JSON.stringify({ lineId: line.id, direction, level, reporterToken: getReporterToken() }),
       });
       if (!res.ok) {
         setError(res.status === 429 ? 'این ساعت زیاد ثبت کردی؛ کمی بعد.' : 'ثبت نشد، دوباره بزن.');
@@ -81,7 +69,7 @@ export default function HomeCrowdTap({ board: initialBoard }: { board: LineCrowd
       }
       const data = await res.json().catch(() => ({}));
       if (Array.isArray(data.lines)) setBoard(data.lines);
-      setDone(level);
+      setSent(level);
     } catch {
       setError('اینترنت وصل نیست.');
     } finally {
@@ -89,80 +77,110 @@ export default function HomeCrowdTap({ board: initialBoard }: { board: LineCrowd
     }
   }
 
-  if (!ready) {
-    return <div aria-hidden className="h-[132px] animate-pulse rounded-[24px] glass-frame ring-1 ring-slate-200/70" />;
-  }
+  if (!ready) return <div aria-hidden className="glass-frame h-[236px] animate-pulse rounded-[26px]" />;
 
-  if (!line) {
+  if (!line || picking) {
+    const num = (l: MetaLine) => Number((l.id.match(/\d+/) ?? ['999'])[0]);
+    const options = lines.filter((l) => (l.mode === 'metro' ? 'metro' : 'brt') === group).sort((a, b) => num(a) - num(b));
     return (
-      <Link
-        href="/crowd"
-        className="pressable flex items-center gap-3 rounded-[24px] glass-frame ring-1 ring-slate-200/70 shadow-sm shadow-slate-200/40 p-4 hover:bg-slate-50"
-      >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-          <Users size={18} aria-hidden />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-black text-slate-900">توی قطار یا اتوبوسی؟</span>
-          <span className="mt-0.5 block text-[11px] text-slate-400">خطت را یک بار انتخاب کن؛ از دفعه بعد شلوغی با یک ضربه از همین‌جا ثبت می‌شود.</span>
-        </span>
-        <ChevronLeft size={18} className="shrink-0 text-blue-600" aria-hidden />
-      </Link>
+      <section className="glass-frame swap-in space-y-4 rounded-[26px] p-5">
+        <div className="space-y-1">
+          <p className="text-[20px] font-black leading-tight text-slate-900">الان توی کدوم خطی؟</p>
+          <p className="text-[13px] text-slate-500">یک بار انتخاب کن؛ از این به بعد همین‌جاست.</p>
+        </div>
+        <GlassSegmented
+          label="نوع وسیله"
+          value={group}
+          onValueChange={setGroup}
+          items={[
+            { value: 'metro', label: <span className="inline-flex items-center gap-1.5 text-[13px] font-black"><Train size={15} />مترو</span> },
+            { value: 'brt', label: <span className="inline-flex items-center gap-1.5 text-[13px] font-black"><TramFront size={15} />اتوبوس / BRT</span> },
+          ]}
+        />
+        <div className="grid grid-cols-3 gap-2">
+          {options.map((l) => (
+            <button
+              key={l.id}
+              type="button"
+              onClick={() => chooseLine(l)}
+              aria-pressed={l.id === line?.id}
+              className={`flex min-h-12 items-center justify-center gap-2 rounded-2xl px-2 text-[13px] font-black text-slate-800 transition active:scale-[0.97] ${l.id === line?.id ? 'bg-blue-100 ring-2 ring-blue-400/60' : 'bg-slate-100/80'}`}
+            >
+              <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: l.color ?? '#3b82f6' }} />
+              <span className="truncate">{lineShortName(l.name)}</span>
+            </button>
+          ))}
+        </div>
+        {line && (
+          <GlassButton size="md" block onClick={() => setPicking(false)}>
+            انصراف
+          </GlassButton>
+        )}
+      </section>
     );
   }
 
-  const shortName = line.name.split('(')[0].trim();
+  const data = board.find((l) => l.lineId === line.id);
+  const live = data
+    ? direction
+      ? data.live.find((x) => x.direction === direction) ?? data.live.find((x) => x.direction === null) ?? null
+      : lineHeadline(data)
+    : null;
 
   return (
-    <section aria-labelledby="crowd-tap-title" className="rounded-[24px] glass-frame ring-1 ring-slate-200/70 shadow-sm shadow-slate-200/40 p-4">
-      <div className="flex items-center justify-between gap-2">
-        <p id="crowd-tap-title" className="text-sm font-black text-slate-900">خط من</p>
-        <Link href="/crowd" className="flex min-w-0 items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-200">
-          <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: line.color ?? '#38bdf8' }} />
-          <span className="truncate">{shortName}{direction ? ` · به سمت ${direction}` : ''}</span>
-        </Link>
-      </div>
-      <MyLineStatus line={board.find((l) => l.lineId === line.id)} direction={direction} />
-      <div className="mt-3 grid grid-cols-4 gap-2">
-        {CROWDING_LEVELS.map((lv) => {
-          const on = done === lv.id;
-          const color = CROWD_COLORS[lv.id];
-          return (
+    <section aria-labelledby="my-line" className="glass-frame swap-in space-y-4 rounded-[26px] p-5">
+      <div className="space-y-2.5">
+        <div className="flex items-center gap-2">
+          <button
+            id="my-line"
+            type="button"
+            onClick={() => { setGroup(line.mode === 'metro' ? 'metro' : 'brt'); setPicking(true); }}
+            aria-label={`تغییر خط؛ الان ${lineShortName(line.name)}`}
+            className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-slate-100/80 py-1 pr-3 pl-2 text-[14px] font-black text-slate-900 transition active:scale-[0.97]"
+          >
+            <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: line.color ?? '#3b82f6' }} />
+            {lineShortName(line.name)}
+            <ChevronDown size={15} className="text-slate-500" aria-hidden />
+          </button>
+
+          {data && data.termini.length === 2 && direction && (
             <button
-              key={lv.id}
               type="button"
-              onClick={() => submit(lv.id)}
-              disabled={!!busy}
-              aria-pressed={on}
-              className="flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-2xl text-[11px] font-black transition active:scale-95 disabled:opacity-70"
-              style={{ background: on ? color : 'var(--color-slate-100)', color: on ? '#fff' : 'var(--color-slate-700)' }}
+              onClick={() => chooseDirection(data.termini.find((t) => t !== direction) ?? data.termini[0])}
+              aria-label={`جهت: به سمت ${direction}. برای عوض کردن جهت بزن`}
+              className="flex min-h-9 min-w-0 items-center gap-1.5 rounded-full bg-slate-100/80 py-1 pr-3 pl-2 text-[12px] font-bold text-slate-700 transition active:scale-[0.97]"
             >
-              {busy === lv.id ? (
-                <Loader2 size={20} className="animate-spin" aria-hidden />
-              ) : (
-                <span aria-hidden className="flex h-5 items-end gap-0.5">
-                  {[1, 2, 3, 4].map((i) => (
-                    <span
-                      key={i}
-                      className="w-1.5 rounded-full"
-                      style={{
-                        height: 4 + i * 4,
-                        background: i <= lv.score ? (on ? '#fff' : color) : on ? 'rgba(255,255,255,.35)' : 'var(--color-slate-200)',
-                      }}
-                    />
-                  ))}
-                </span>
-              )}
-              {on ? (
-                <span className="flex items-center gap-0.5"><Check size={12} aria-hidden /> ثبت شد</span>
-              ) : (
-                lv.label
-              )}
+              <span className="min-w-0 truncate"><span key={direction} className="swap-text">به سمت {direction}</span></span>
+              <ArrowLeftRight size={14} className="shrink-0 text-slate-500 transition-transform duration-300" style={{ transform: direction === data.termini[0] ? 'none' : 'rotate(180deg)' }} aria-hidden />
             </button>
-          );
-        })}
+          )}
+
+          <Link href="/crowd" aria-label="جزئیات شلوغی این خط" className="mr-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-400 transition active:scale-95">
+            <ChevronLeft size={20} aria-hidden />
+          </Link>
+        </div>
+
+        {data && data.termini.length === 2 && !direction && (
+          <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
+            <span className="font-bold text-slate-500">کدوم سمت؟</span>
+            {data.termini.map((t) => (
+              <button key={t} type="button" onClick={() => chooseDirection(t)} className="min-h-8 rounded-full bg-slate-100/80 px-3 font-bold text-slate-700 transition active:scale-[0.97]">
+                {t}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
-      {error && <p role="alert" className="mt-2 text-[11px] font-bold text-rose-600">{error}</p>}
+
+      <div key={`${line.id}|${direction ?? ''}|${live?.level ?? 'none'}`} className="swap-in">
+        <StatusHero live={live} typical={data?.typical ?? null} />
+      </div>
+
+      <div className="space-y-2 border-t border-slate-200/70 pt-4">
+        <p className="text-[12px] font-bold text-slate-500">{sent ? 'ممنون! اگه عوض شد دوباره بزن.' : 'تو الان چی می‌بینی؟'}</p>
+        <LevelPicker busy={busy} sent={sent} onPick={submit} />
+        {error && <p role="alert" className="text-[12px] font-bold text-rose-600">{error}</p>}
+      </div>
     </section>
   );
 }

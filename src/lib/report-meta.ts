@@ -11,12 +11,12 @@ export const STATUS_LABEL: Record<Status, string> = {
 };
 
 export const STATUS_CLS: Record<Status, string> = {
-  submitted: 'bg-amber-100 text-amber-800',
-  under_review: 'bg-indigo-100 text-indigo-800',
-  assigned: 'bg-sky-100 text-sky-800',
-  in_progress: 'bg-blue-100 text-blue-800',
-  resolved: 'bg-emerald-100 text-emerald-800',
-  rejected: 'bg-slate-200 text-slate-700',
+  submitted: 'bg-slate-100 text-slate-600',
+  under_review: 'bg-blue-100 text-blue-700',
+  assigned: 'bg-blue-100 text-blue-700',
+  in_progress: 'bg-blue-100 text-blue-700',
+  resolved: 'bg-emerald-100 text-emerald-700',
+  rejected: 'bg-slate-100 text-slate-500',
 };
 
 export const statusLabel = (s: string) => STATUS_LABEL[s as Status] ?? s;
@@ -27,10 +27,10 @@ export type Severity = (typeof SEVERITIES)[number];
 
 export const SEVERITY_LABEL: Record<Severity, string> = { low: 'کم', medium: 'متوسط', high: 'زیاد', critical: 'بحرانی' };
 export const SEVERITY_CLS: Record<Severity, string> = {
-  low: 'bg-emerald-100 text-emerald-800',
-  medium: 'bg-amber-100 text-amber-800',
-  high: 'bg-red-100 text-red-800',
-  critical: 'bg-red-700 text-white',
+  low: 'bg-slate-100 text-slate-600',
+  medium: 'bg-slate-100 text-slate-700',
+  high: 'bg-blue-100 text-blue-800',
+  critical: 'bg-red-100 text-red-700',
 };
 export const SEVERITY_RANK: Record<Severity, number> = { low: 1, medium: 2, high: 3, critical: 4 };
 export const severityLabel = (s: string) => SEVERITY_LABEL[s as Severity] ?? s;

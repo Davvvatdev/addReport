@@ -148,8 +148,9 @@ export function StatCard({
 }) {
   const tones = {
     blue: 'bg-blue-50 text-blue-700',
-    teal: 'bg-teal-50 text-teal-700',
-    amber: 'bg-amber-50 text-amber-700',
+    // پالت یک‌دست: همه به آبی برند/خاکستری؛ فقط rose برای هشدار واقعی
+    teal: 'bg-blue-50 text-blue-700',
+    amber: 'bg-slate-100 text-slate-700',
     rose: 'bg-rose-50 text-rose-700',
     slate: 'bg-slate-100 text-slate-700',
   };
@@ -171,5 +172,81 @@ export function BottomNavHint({ children }: { children: ReactNode }) {
     <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] glass-frame glass-strong px-4 py-3 text-center text-sm font-bold text-slate-700 shadow-2xl shadow-slate-900/10 backdrop-blur">
       {children}
     </div>
+  );
+}
+
+/* ══ زبان طراحی خلوت: بخش با عنوان کوچک + گروه شیشه‌ای با ردیف‌های جداشده ══ */
+
+/** عنوان کوچک بخش با یک اقدام اختیاری در سمت مقابل */
+export function Section({
+  title,
+  action,
+  children,
+  className = '',
+}: {
+  title: ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={`flex flex-col gap-2.5 ${className}`}>
+      <div className="flex min-h-7 items-center justify-between px-1">
+        <h2 className="text-[13px] font-black text-slate-500">{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** لینک کوچک «همه ←» کنار عنوان بخش */
+export function SectionLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="text-[12px] font-bold text-blue-600 hover:text-blue-700">
+      {children}
+    </Link>
+  );
+}
+
+/** گروه ردیف‌ها در یک قاب شیشه‌ای (مثل لیست‌های iOS) */
+export function Group({ children, className = '', as: Tag = 'div' }: { children: ReactNode; className?: string; as?: 'div' | 'ul' | 'ol' }) {
+  return <Tag className={`glass-frame divide-y divide-slate-200/70 overflow-hidden rounded-[22px] ${className}`}>{children}</Tag>;
+}
+
+/** یک ردیف گروه: آیکون، عنوان/زیرعنوان، مقدار انتهایی */
+export function Row({
+  href,
+  icon,
+  title,
+  subtitle,
+  trailing,
+  chevron = !!href,
+}: {
+  href?: string;
+  icon?: ReactNode;
+  title: ReactNode;
+  subtitle?: ReactNode;
+  trailing?: ReactNode;
+  chevron?: boolean;
+}) {
+  const body = (
+    <>
+      {icon && <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600">{icon}</span>}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[14px] font-bold text-slate-900">{title}</span>
+        {subtitle && <span className="mt-0.5 block truncate text-[12px] text-slate-500">{subtitle}</span>}
+      </span>
+      {trailing && <span className="shrink-0">{trailing}</span>}
+      {chevron && <span aria-hidden className="shrink-0 text-lg leading-none text-slate-300">‹</span>}
+    </>
+  );
+  const cls = 'flex min-h-[60px] items-center gap-3 px-4 py-2.5';
+  return href ? (
+    <Link href={href} className={`${cls} transition active:bg-slate-100/70`}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls}>{body}</div>
   );
 }

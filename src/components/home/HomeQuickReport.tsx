@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Bus, ChevronLeft, Clock, LocateFixed, MoreHorizontal, Navigation, Thermometer, Zap, type LucideIcon } from 'lucide-react';
+import { Bus, Clock, LocateFixed, MapPin, MoreHorizontal, Thermometer, Zap, type LucideIcon } from 'lucide-react';
+import { Section } from '@/components/ui';
 import { cachedMeta, distanceKm, loadMeta } from '@/lib/client';
 import { toFa } from '@/lib/format';
 import type { Meta, MetaStation } from '@/lib/types';
@@ -10,14 +11,14 @@ import type { Meta, MetaStation } from '@/lib/types';
 const RECENT_STATIONS_KEY = 'recent_stations_v1';
 const GEO_MAX_KM = 1.5;
 
-type Tile = { issue?: string; mode?: 'metro' | 'brt'; label: string; hint: string; icon: LucideIcon; bg: string; fg: string };
+type Tile = { issue?: string; mode?: 'metro' | 'brt'; label: string; hint: string; icon: LucideIcon };
 
 const TILES: Tile[] = [
-  { issue: '1-1', mode: 'metro', label: 'تأخیر قطار', hint: 'بیش از ۵ دقیقه منتظرم', icon: Clock, bg: '#fde047', fg: '#422006' },
-  { issue: '3-1', mode: 'metro', label: 'پله‌برقی یا آسانسور', hint: 'خراب یا خاموش', icon: Zap, bg: '#ffd8cc', fg: '#9a2b0d' },
-  { issue: '3-3', mode: 'metro', label: 'گرما و تهویه', hint: 'واگن یا سکو', icon: Thermometer, bg: '#cfe8ff', fg: '#0b4a85' },
-  { issue: '1-6', mode: 'brt', label: 'تأخیر اتوبوس', hint: 'BRT و خطوط شهری', icon: Bus, bg: '#d2f2dc', fg: '#0f5b2e' },
-  { label: 'مشکل دیگر', hint: 'همه دسته‌ها', icon: MoreHorizontal, bg: '#efe1ff', fg: '#5b1d9a' },
+  { issue: '1-1', mode: 'metro', label: 'تأخیر قطار', hint: 'بیش از ۵ دقیقه', icon: Clock },
+  { issue: '3-1', mode: 'metro', label: 'پله‌برقی / آسانسور', hint: 'خراب یا خاموش', icon: Zap },
+  { issue: '3-3', mode: 'metro', label: 'گرما و تهویه', hint: 'واگن یا سکو', icon: Thermometer },
+  { issue: '1-6', mode: 'brt', label: 'تأخیر اتوبوس', hint: 'BRT و شهری', icon: Bus },
+  { label: 'مشکل دیگر', hint: 'همه دسته‌ها', icon: MoreHorizontal },
 ];
 
 type Spot = { station: MetaStation; km: number | null };
@@ -97,81 +98,51 @@ export default function HomeQuickReport() {
     return s ? `/report?${s}` : '/report';
   };
 
-  return (
-    <div className="flex flex-col gap-5">
-      {/* کارت ایستگاه */}
-      {spot ? (
-        <Link
-          href={`/report?station=${encodeURIComponent(spot.station.id)}`}
-          className="pressable flex items-center gap-3 rounded-2xl glass-frame ring-1 ring-slate-200/70 shadow-sm shadow-slate-200/40 p-3 hover:bg-slate-50"
-        >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
-            <Navigation size={18} aria-hidden />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[11px] text-slate-400">
-              {spot.km != null
-                ? `الان اینجایی؟ · ${toFa(Math.max(50, Math.round((spot.km * 1000) / 10) * 10))} متر`
-                : 'آخرین ایستگاهی که گزارش دادی'}
-            </span>
-            <span className="mt-0.5 flex items-center gap-1.5 text-base font-black text-slate-900">
-              <span className="truncate">ایستگاه {spot.station.name}</span>
-              {stationLines.slice(0, 3).map((l) => (
-                <span key={l.id} aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-slate-200" style={{ background: l.color ?? '#94a3b8' }} />
-              ))}
-            </span>
-          </span>
-          <ChevronLeft size={18} className="shrink-0 text-blue-600" aria-hidden />
-        </Link>
-      ) : (
-        <button
-          type="button"
-          onClick={locate}
-          disabled={locating}
-          className="pressable flex items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-white/70 p-3 text-right hover:bg-white"
-        >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
-            <LocateFixed size={18} className={locating ? 'animate-spin' : ''} aria-hidden />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-black text-slate-900">
-              {locating ? 'در حال پیدا کردن…' : 'نزدیک‌ترین ایستگاه را پیدا کن'}
-            </span>
-            <span className="mt-0.5 block text-[11px] text-slate-400">
-              {geoDenied || (coords && !spot) ? 'ایستگاهی نزدیکت پیدا نشد؛ در فرم انتخابش کن.' : 'تا ایستگاه را خودکار در گزارش بگذاریم'}
-            </span>
-          </span>
-        </button>
-      )}
+  const stationChip = spot ? (
+    <Link href={`/report?station=${encodeURIComponent(spot.station.id)}`} className="flex max-w-[58%] items-center gap-1 text-[12px] font-bold text-blue-600">
+      <MapPin size={13} aria-hidden className="shrink-0" />
+      <span className="truncate">
+        {spot.station.name}
+        {spot.km != null && <span className="font-medium text-slate-400"> · {toFa(Math.max(50, Math.round((spot.km * 1000) / 10) * 10))} م</span>}
+      </span>
+    </Link>
+  ) : (
+    <button type="button" onClick={locate} disabled={locating} className="flex items-center gap-1 text-[12px] font-bold text-blue-600 disabled:opacity-60">
+      <LocateFixed size={13} aria-hidden className={locating ? 'animate-spin' : ''} />
+      {locating ? 'در حال پیدا کردن…' : geoDenied || (coords && !spot) ? 'ایستگاهی نزدیک نیست' : 'ایستگاه من'}
+    </button>
+  );
 
-      {/* «چی شده؟» — کاشی‌های یک‌ضربه */}
-      <section aria-labelledby="quick-title">
-        <h2 id="quick-title" className="text-[26px] font-black leading-[1.35] text-slate-900">
-          چی شده؟
-          <span className="block text-sm font-bold text-slate-500">یک ضربه بزن، بقیه‌اش با ما — بدون نام، حتی آفلاین.</span>
-        </h2>
-        <div className="mt-4 grid grid-cols-2 gap-2.5">
-          {TILES.map((t, i) => {
-            const Icon = t.icon;
-            const wide = i === 0;
-            return (
-              <Link
-                key={t.label}
-                href={hrefFor(t)}
-                className={`pressable relative flex flex-col justify-between overflow-hidden rounded-[24px] p-4 ${wide ? 'col-span-2 h-[104px]' : 'h-[116px]'}`}
-                style={{ background: t.bg, color: t.fg, '--edge': `${t.fg}66` } as React.CSSProperties}
-              >
-                <Icon size={wide ? 28 : 24} strokeWidth={2.4} aria-hidden />
-                <span>
-                  <span className="block text-base font-black leading-6">{t.label}</span>
-                  <span className="block text-[11px] font-semibold opacity-75">{t.hint}</span>
-                </span>
-                <span aria-hidden className="absolute -bottom-7 -left-7 h-24 w-24 rounded-full opacity-[0.12]" style={{ background: t.fg }} />
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-    </div>
+  const main = TILES.slice(0, 4);
+  const other = TILES[4];
+  const OtherIcon = other.icon;
+
+  return (
+    <Section title="چه مشکلی دیدی؟" action={stationChip}>
+      <div className="grid grid-cols-2 gap-2">
+        {main.map((t) => {
+          const Icon = t.icon;
+          return (
+            <Link key={t.label} href={hrefFor(t)} className="glass-frame flex min-h-[92px] flex-col justify-between rounded-[20px] p-3.5 transition active:scale-[0.98]">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-600/10 text-blue-600">
+                <Icon size={18} strokeWidth={2.3} aria-hidden />
+              </span>
+              <span>
+                <span className="block text-[14px] font-black text-slate-900">{t.label}</span>
+                <span className="block text-[11px] text-slate-500">{t.hint}</span>
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+      <Link href={hrefFor(other)} className="glass-frame flex min-h-[52px] items-center gap-3 rounded-[20px] px-3.5 transition active:scale-[0.99]">
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+          <OtherIcon size={17} aria-hidden />
+        </span>
+        <span className="flex-1 text-[14px] font-bold text-slate-800">{other.label}</span>
+        <span aria-hidden className="text-lg leading-none text-slate-300">‹</span>
+      </Link>
+      <p className="px-1 text-[11px] text-slate-400">بدون نام و حتی آفلاین ثبت می‌شود.</p>
+    </Section>
   );
 }

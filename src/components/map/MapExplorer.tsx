@@ -102,8 +102,8 @@ export default function MapExplorer({ points, categories, now, limit }: {
             ))}
           </p>
           <p className="flex items-center gap-1">
-            <span className="station-pin-swatch" />
-            تعداد در ایستگاه (بدون GPS)
+            <span className="station-pin-swatch">۳</span>
+            عدد = چند گزارش در یک ایستگاه
           </p>
           {withStations && unplaced > 0 && <p className="font-medium text-slate-500">{toFa(unplaced)} گزارش بدون مکان</p>}
           {points.length >= limit && <p className="font-medium text-slate-500">فقط {toFa(limit)} گزارش اخیر</p>}

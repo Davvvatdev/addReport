@@ -1,8 +1,8 @@
 'use client';
 
-import Link from 'next/link';
+import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
-import type { CSSProperties } from 'react';
+import { forwardRef, useEffect, useState, type ComponentProps, type CSSProperties } from 'react';
 import { Home, List, MapPinned, UserRound, Users } from 'lucide-react';
 import { TabBar } from 'glisse';
 
@@ -25,9 +25,43 @@ function activeTab(pathname: string | null): string | null {
   return null;
 }
 
+/** موج تا وقتی صفحه مقصد در حال بارگذاری است (فقط داخل Link کار می‌کند) */
+function LoadingWave() {
+  const { pending } = useLinkStatus();
+  return pending ? <span aria-hidden className="tab-wave" /> : null;
+}
+
+/**
+ * لینک هر تب: با لمس فوراً یک موج می‌زند تا کاربر بفهمد دکمه گرفته شد،
+ * و اگر صفحه دیر بیاید موج ادامه پیدا می‌کند.
+ */
+const TabLink = forwardRef<HTMLAnchorElement, ComponentProps<typeof Link>>(function TabLink({ children, onClick, ...props }, ref) {
+  const [tap, setTap] = useState(0);
+  return (
+    <Link
+      ref={ref}
+      {...props}
+      onClick={(e) => {
+        setTap((n) => n + 1);
+        onClick?.(e);
+      }}
+    >
+      {tap > 0 && <span key={tap} aria-hidden className="tab-ripple" />}
+      <LoadingWave />
+      {children}
+    </Link>
+  );
+});
+
 /** نوار تب شیشه‌ای (Liquid Glass با glisse)؛ در همه صفحه‌های مسافر یکسان. ثبت گزارش از کاشی‌های صفحه اول است */
 export default function BottomNav() {
   const pathname = usePathname();
+  // تب زده‌شده فوراً انتخاب می‌شود؛ وگرنه تا رسیدن صفحه، انتخاب به تب قبلی برمی‌گشت و آیکونش چشمک می‌زد
+  const [pending, setPending] = useState<string | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPending(null);
+  }, [pathname]);
 
   if (
     pathname?.startsWith('/feedback') ||
@@ -52,8 +86,9 @@ export default function BottomNav() {
           <TabBar
             dir="ltr"
             items={TABS_VISUAL}
-            value={activeTab(pathname)}
-            link={Link}
+            value={pending ?? activeTab(pathname)}
+            onValueChange={(v) => v !== activeTab(pathname) && setPending(v)}
+            link={TabLink}
             className="app-tab-bar"
             style={{ '--lg-tab-width': 'min(84px, calc((100vw - 40px) / 5))' } as CSSProperties}
           />

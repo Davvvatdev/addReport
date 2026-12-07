@@ -186,3 +186,114 @@ export function HourlyBars({ hours, nowHour, dayType }: { hours: HourlyPattern[]
     </div>
   );
 }
+
+/** نوار چهارقسمتی نازک؛ تا سطح فعلی رنگی می‌شود */
+export function LevelMeter({ level, muted = false }: { level: CrowdingLevel | null; muted?: boolean }) {
+  const score = level ? CROWDING_MAP[level].score : 0;
+  const color = level ? (muted ? 'var(--color-slate-400)' : CROWD_COLORS[level]) : 'transparent';
+  return (
+    <div aria-hidden className="grid grid-cols-4 gap-1">
+      {[1, 2, 3, 4].map((i) => (
+        <span key={i} className="h-1.5 rounded-full" style={{ background: i <= score ? color : 'var(--color-slate-200)' }} />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * وضعیت اصلی خط: یک کلمه بزرگ، نوار نازک، یک خط توضیح.
+ * زنده ← رنگی؛ فقط الگوی معمول ← خاکستری؛ هیچ ← دعوت به اولین گزارش.
+ */
+export function StatusHero({
+  live,
+  typical,
+  note,
+}: {
+  live: DirectionCrowding | null;
+  typical: { level: CrowdingLevel; samples: number } | null;
+  note?: string;
+}) {
+  if (live) {
+    return (
+      <div className="space-y-2.5">
+        <p className="text-[34px] font-black leading-none" style={{ color: CROWD_COLORS[live.level] }}>
+          {CROWDING_MAP[live.level].label}
+        </p>
+        <LevelMeter level={live.level} />
+        <p className="text-[12px] text-slate-500">
+          {toFa(live.reporters)} مسافر · {timeAgoFa(live.latestAt)}
+          {live.confidence === 'low' && ' · هنوز قطعی نیست'}
+          {live.trend === 'rising' && ' · داره شلوغ‌تر می‌شه'}
+          {live.trend === 'falling' && ' · داره خلوت‌تر می‌شه'}
+          {note && ` · ${note}`}
+        </p>
+        {live.calmestCar && (
+          <p className="text-[12px] font-bold text-emerald-600">واگن {CAR_LABEL[live.calmestCar]} خلوت‌تره</p>
+        )}
+      </div>
+    );
+  }
+  if (typical) {
+    return (
+      <div className="space-y-2.5">
+        <p className="text-[34px] font-black leading-none text-slate-400">{CROWDING_MAP[typical.level].label}</p>
+        <LevelMeter level={typical.level} muted />
+        <p className="text-[12px] text-slate-500">گزارش زنده نیست · معمولاً این ساعت این‌طوره</p>
+      </div>
+    );
+  }
+  return (
+    <div className="flex items-center gap-3 rounded-2xl bg-slate-100/60 px-3.5 py-3">
+      <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/80 text-[16px] font-black text-slate-400">؟</span>
+      <div className="min-w-0">
+        <p className="text-[14px] font-black text-slate-700">هنوز گزارشی نیست</p>
+        <p className="text-[12px] text-slate-500">کسی در ۴۵ دقیقهٔ اخیر نگفته. اولین نفر باش.</p>
+      </div>
+    </div>
+  );
+}
+
+/** چهار دکمهٔ ثبت شلوغی؛ خنثی با نقطهٔ رنگی، بعد از ثبت پر می‌شود */
+export function LevelPicker({
+  busy,
+  sent,
+  onPick,
+  withHints = false,
+}: {
+  busy: CrowdingLevel | null;
+  sent: CrowdingLevel | null;
+  onPick: (l: CrowdingLevel) => void;
+  withHints?: boolean;
+}) {
+  return (
+    <div className={withHints ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-4 gap-2'}>
+      {CROWDING_LEVELS.map((lv) => {
+        const on = sent === lv.id;
+        const color = CROWD_COLORS[lv.id];
+        return (
+          <button
+            key={lv.id}
+            type="button"
+            disabled={!!busy}
+            onClick={() => onPick(lv.id)}
+            aria-pressed={on}
+            className={`level-btn flex flex-col justify-center gap-1 rounded-2xl px-3 active:scale-[0.96] disabled:opacity-60 ${on ? 'level-pop' : ''} ${
+              withHints ? 'min-h-[68px] items-start text-right' : 'min-h-[64px] items-center px-1'
+            } ${on ? 'text-white' : 'bg-slate-100/80 text-slate-800'}`}
+            style={on ? { background: color } : undefined}
+          >
+            <span className={`flex items-center whitespace-nowrap text-[13px] font-black ${withHints ? 'gap-1.5' : 'flex-col gap-1.5'}`}>
+              {busy === lv.id ? (
+                <span className={`${withHints ? 'h-2.5 w-2.5' : 'h-3 w-3'} animate-ping rounded-full`} style={{ background: color }} />
+              ) : (
+                <span className={`${withHints ? 'h-2.5 w-2.5' : 'h-3 w-3'} rounded-full`} style={{ background: on ? '#fff' : color }} />
+              )}
+              {lv.label}
+            </span>
+            {withHints && <span className={`text-[11px] ${on ? 'text-white/85' : 'text-slate-500'}`}>{lv.hint}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

@@ -59,10 +59,10 @@ export const CROWDING_MAP: Record<CrowdingLevel, (typeof CROWDING_LEVELS)[number
 
 /** رنگ خالص هر سطح برای سطوح تیره (مثل صفحه اول) */
 export const CROWD_COLORS: Record<CrowdingLevel, string> = {
-  empty: '#10b981',
-  normal: '#38bdf8',
-  crowded: '#f59e0b',
-  packed: '#f43f5e',
+  empty: '#16a34a',
+  normal: '#ca8a04',
+  crowded: '#ea580c',
+  packed: '#dc2626',
 };
 
 export const CAR_POSITIONS: { id: CarPosition; label: string }[] = [

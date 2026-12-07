@@ -1,11 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, CheckCircle2, ChevronDown, Info, Loader2, LocateFixed, RefreshCw, Train, TramFront } from 'lucide-react';
+import { CheckCircle2, ChevronDown, Info, Loader2, LocateFixed, RefreshCw, Train, TramFront } from 'lucide-react';
 import { cachedMeta, distanceKm, getReporterToken, loadMeta } from '@/lib/client';
 import {
-  CROWD_COLORS,
-  CROWDING_LEVELS,
   CROWDING_MAP,
   lineHeadline,
   type CarPosition,
@@ -16,9 +14,9 @@ import {
 import { readLastLine, writeLastLine } from '@/lib/crowd-prefs';
 import { timeAgoFa, toFa } from '@/lib/format';
 import type { Meta } from '@/lib/types';
-import { Notice } from '@/components/ui';
+import { Section } from '@/components/ui';
 import { GlassButton, GlassSegmented, GlassSelect } from '@/components/glass';
-import { CarAdvice, CrowdBars, LiveMeta, VoteSplit } from './CrowdStatus';
+import { LevelPicker, StatusHero } from './CrowdStatus';
 import LineBoard from './LineBoard';
 
 const REFRESH_MS = 60_000;
@@ -213,26 +211,26 @@ export default function CrowdHub({ initialLines }: { initialLines: LineCrowding[
   const liveCount = board.filter((l) => l.live.length).length;
 
   return (
-    <div className="flex flex-col gap-5">
-      {/* ───── خط من: وضعیت + ثبت یک‌ضربه ───── */}
-      <section ref={topRef} className="glass-frame scroll-mt-24 space-y-4 rounded-3xl border p-4">
+    <div className="flex flex-col gap-7">
+      {/* ───── خط من ───── */}
+      <section ref={topRef} className="glass-frame scroll-mt-24 space-y-5 rounded-[26px] p-5">
         {picking || !lineId ? (
-          <div className="space-y-3">
-            <div>
-              <p className="text-base font-black text-slate-950">الان توی کدوم خطی؟</p>
-              <p className="text-[11px] text-slate-500">یک بار انتخاب کن؛ دفعه‌های بعد مستقیم همین‌جا می‌آید.</p>
+          <div className="space-y-4">
+            <div className="space-y-1">
+              <p className="text-[22px] font-black leading-tight text-slate-900">الان توی کدوم خطی؟</p>
+              <p className="text-[13px] text-slate-500">یک بار انتخاب کن؛ دفعه‌های بعد همین‌جاست.</p>
             </div>
             <GlassSegmented
               label="نوع وسیله"
               value={pickGroup}
               onValueChange={setPickGroup}
               items={[
-                { value: 'metro', label: <span className="inline-flex items-center gap-1.5 font-black"><Train size={16} />مترو</span> },
-                { value: 'brt', label: <span className="inline-flex items-center gap-1.5 font-black"><TramFront size={16} />اتوبوس / BRT</span> },
+                { value: 'metro', label: <span className="inline-flex items-center gap-1.5 text-[13px] font-black"><Train size={15} />مترو</span> },
+                { value: 'brt', label: <span className="inline-flex items-center gap-1.5 text-[13px] font-black"><TramFront size={15} />اتوبوس / BRT</span> },
               ]}
             />
             {!meta ? (
-              <p className="flex items-center gap-2 text-xs text-slate-500"><Loader2 size={14} className="animate-spin" /> در حال دریافت خطوط…</p>
+              <p className="flex items-center gap-2 text-[13px] text-slate-500"><Loader2 size={14} className="animate-spin" /> در حال دریافت خطوط…</p>
             ) : (
               <div className="grid grid-cols-3 gap-2">
                 {pickLines.map((l) => (
@@ -240,7 +238,7 @@ export default function CrowdHub({ initialLines }: { initialLines: LineCrowding[
                     key={l.id}
                     type="button"
                     onClick={() => choose(l.id, null)}
-                    className="pressable flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-2 text-xs font-extrabold text-slate-800"
+                    className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-slate-100/80 px-2 text-[13px] font-black text-slate-800 transition active:scale-[0.97]"
                   >
                     <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: l.color ?? '#3b82f6' }} />
                     <span className="truncate">{l.name.split('(')[0].trim()}</span>
@@ -257,16 +255,17 @@ export default function CrowdHub({ initialLines }: { initialLines: LineCrowding[
         ) : (
           <>
             <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <span aria-hidden className="h-8 w-1.5 shrink-0 rounded-full" style={{ background: metaLine?.color ?? line?.color ?? '#3b82f6' }} />
-                <div className="min-w-0">
-                  <p className="text-[11px] font-bold text-slate-500">خط من</p>
-                  <p className="truncate text-lg font-black text-slate-950">{line?.shortName ?? metaLine?.name.split('(')[0].trim()}</p>
-                </div>
-              </div>
-              <GlassButton size="md" onClick={() => { setPickGroup(groupOf(metaLine?.mode ?? 'metro')); setPicking(true); }}>
+              <p className="flex min-w-0 items-center gap-2 text-[15px] font-black text-slate-900">
+                <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: metaLine?.color ?? line?.color ?? '#3b82f6' }} />
+                <span className="truncate">{line?.shortName ?? metaLine?.name.split('(')[0].trim()}</span>
+              </p>
+              <button
+                type="button"
+                onClick={() => { setPickGroup(groupOf(metaLine?.mode ?? 'metro')); setPicking(true); }}
+                className="shrink-0 text-[12px] font-bold text-blue-600"
+              >
                 تغییر خط
-              </GlassButton>
+              </button>
             </div>
 
             {line && line.termini.length === 2 && (
@@ -275,186 +274,102 @@ export default function CrowdHub({ initialLines }: { initialLines: LineCrowding[
                 label="جهت حرکت"
                 value={direction}
                 onValueChange={chooseDirection}
-                items={line.termini.map((t) => ({ value: t, label: <span className="text-xs font-black">به سمت {t}</span> }))}
+                items={line.termini.map((t) => ({ value: t, label: <span className="text-[12px] font-black">به سمت {t}</span> }))}
               />
             )}
 
-            {/* وضعیت زنده همین جهت */}
-            <div className="space-y-3 rounded-2xl bg-slate-100/60 p-3.5">
-              {status ? (
-                <>
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-[11px] font-bold text-slate-500">الان{approx ? ' (جهت نامشخص)' : ''}</p>
-                      <p className="text-2xl font-black" style={{ color: CROWD_COLORS[status.level] }}>
-                        {CROWDING_MAP[status.level].label}
-                      </p>
-                    </div>
-                    <CrowdBars level={status.level} size="lg" />
-                  </div>
-                  <LiveMeta d={status} />
-                  {status.reporters > 1 && <VoteSplit d={status} />}
-                  <CarAdvice d={status} />
-                </>
-              ) : line?.typical ? (
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-[11px] font-bold text-slate-500">گزارش زنده‌ای نیست · معمولاً این ساعت</p>
-                    <p className="text-xl font-black text-slate-600">{CROWDING_MAP[line.typical.level].label}</p>
-                    <p className="text-[11px] text-slate-400">از {toFa(line.typical.samples)} گزارش هفته‌های قبل</p>
-                  </div>
-                  <CrowdBars level={line.typical.level} size="lg" muted />
-                </div>
-              ) : (
-                <p className="text-xs leading-6 text-slate-600">
-                  در ۴۵ دقیقه اخیر کسی از این {direction ? 'جهت' : 'خط'} گزارش نداده. <b>اولین نفر باش</b> — مسافرهای ایستگاه‌های بعدی منتظرند.
-                </p>
-              )}
+            <StatusHero live={status} typical={line?.typical ?? null} note={approx ? 'جهت نامشخص' : undefined} />
+
+            <div className="space-y-2 border-t border-slate-200/70 pt-4">
+              <p className="text-[12px] font-bold text-slate-500">تو الان چی می‌بینی؟</p>
+              <LevelPicker busy={busy} sent={sent} onPick={submit} withHints />
             </div>
 
-            {/* ثبت یک‌ضربه */}
-            <div className="space-y-2">
-              <p className="text-sm font-black text-slate-900">تو الان چی می‌بینی؟</p>
-              <div className="grid grid-cols-2 gap-2.5">
-                {CROWDING_LEVELS.map((lv) => {
-                  const on = sent === lv.id;
-                  return (
-                    <button
-                      key={lv.id}
-                      type="button"
-                      disabled={!!busy}
-                      onClick={() => submit(lv.id)}
-                      aria-pressed={on}
-                      className={`pressable flex min-h-[78px] flex-col items-start justify-center gap-1 rounded-2xl border p-3.5 text-right transition disabled:opacity-60 ${lv.cardCls} ${
-                        on ? 'ring-2 ring-offset-1 ring-blue-600' : ''
-                      }`}
-                    >
-                      <span className="flex w-full items-center justify-between gap-2">
-                        <span className="text-base font-black">{lv.label}</span>
-                        {busy === lv.id ? (
-                          <Loader2 size={16} className="animate-spin" />
-                        ) : on ? (
-                          <Check size={16} className="text-blue-700" />
-                        ) : (
-                          <CrowdBars level={lv.id} size="sm" />
-                        )}
-                      </span>
-                      <span className="text-[11px] font-medium leading-5 opacity-80">{lv.hint}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* جزئیات اختیاری برای دقت بیشتر */}
-            <div className="rounded-2xl bg-slate-100/60">
+            {/* جزئیات اختیاری */}
+            <div>
               <button
                 type="button"
                 onClick={() => setShowDetails((v) => !v)}
                 aria-expanded={showDetails}
-                className="flex w-full items-center justify-between gap-2 px-3.5 py-3 text-xs font-black text-slate-700"
+                className="flex w-full items-center justify-between gap-2 py-1 text-[12px] font-bold text-slate-500"
               >
                 <span>
-                  دقیق‌ترش کن (اختیاری)
+                  ایستگاه و واگن (اختیاری)
                   {(stationId || car !== 'any') && <span className="mr-1 text-blue-600">· تنظیم شد</span>}
                 </span>
                 <ChevronDown size={16} className={`transition ${showDetails ? 'rotate-180' : ''}`} aria-hidden />
               </button>
               {showDetails && (
-                <div className="space-y-3 px-3.5 pb-3.5">
-                  <div className="space-y-1.5">
-                    <p className="text-[11px] font-bold text-slate-500">ایستگاه فعلی یا بعدی</p>
-                    <div className="flex gap-2">
-                      <div className="min-w-0 flex-1">
-                        <GlassSelect
-                          size="lg"
-                          placeholder="نمی‌دونم"
-                          value={stationId}
-                          onValueChange={setStationId}
-                          options={lineStations.map((s) => [s.id, s.name])}
-                        />
-                      </div>
-                      <GlassButton
-                        size="lg"
-                        loading={locating}
-                        onClick={locate}
-                        aria-label="پیدا کردن نزدیک‌ترین ایستگاه"
-                        icon={<LocateFixed size={17} />}
-                      />
+                <div className="mt-3 space-y-3">
+                  <div className="flex gap-2">
+                    <div className="min-w-0 flex-1">
+                      <GlassSelect size="lg" placeholder="ایستگاه: نمی‌دونم" value={stationId} onValueChange={setStationId} options={lineStations.map((s) => [s.id, s.name])} />
                     </div>
+                    <GlassButton size="lg" loading={locating} onClick={locate} aria-label="پیدا کردن نزدیک‌ترین ایستگاه" icon={<LocateFixed size={17} />} />
                   </div>
                   {isMetro && (
-                    <div className="space-y-1.5">
-                      <p className="text-[11px] font-bold text-slate-500">کدوم واگن؟ (برای پیشنهاد واگن خلوت‌تر)</p>
-                      <GlassSegmented
-                        size="lg"
-                        label="واگن"
-                        value={car}
-                        onValueChange={setCar}
-                        items={[
-                          { value: 'any', label: <span className="text-xs font-bold">نمی‌دونم</span> },
-                          { value: 'front', label: <span className="text-xs font-bold">جلو</span> },
-                          { value: 'middle', label: <span className="text-xs font-bold">وسط</span> },
-                          { value: 'back', label: <span className="text-xs font-bold">عقب</span> },
-                        ]}
-                      />
-                    </div>
+                    <GlassSegmented
+                      size="lg"
+                      label="واگن"
+                      value={car}
+                      onValueChange={setCar}
+                      items={[
+                        { value: 'any', label: <span className="text-[12px] font-bold">واگن؟</span> },
+                        { value: 'front', label: <span className="text-[12px] font-bold">جلو</span> },
+                        { value: 'middle', label: <span className="text-[12px] font-bold">وسط</span> },
+                        { value: 'back', label: <span className="text-[12px] font-bold">عقب</span> },
+                      ]}
+                    />
                   )}
                 </div>
               )}
             </div>
 
             <div ref={noticeRef} className="scroll-mb-28 empty:hidden">
-              {error && <Notice tone="danger" role="alert" className="text-xs font-bold">{error}</Notice>}
+              {error && <p role="alert" className="text-[12px] font-bold text-rose-600">{error}</p>}
               {message && (
-                <Notice tone="success" role="status" icon={CheckCircle2} className="text-xs font-bold">
-                  {message} اگر وضعیت عوض شد، تا ۵ دقیقه دوباره بزنی رأیت اصلاح می‌شود.
-                </Notice>
+                <p role="status" className="flex items-center gap-1.5 text-[12px] font-bold text-emerald-600">
+                  <CheckCircle2 size={14} aria-hidden /> {message}
+                </p>
               )}
             </div>
           </>
         )}
       </section>
 
-      {/* ───── تابلوی همه خطوط ───── */}
-      <section className="space-y-3">
-        <div className="flex items-end justify-between gap-2">
-          <div>
-            <h2 className="text-base font-black text-slate-950">وضعیت همه خطوط</h2>
-            <p className="text-[11px] font-medium text-slate-500">
-              {liveCount ? `${toFa(liveCount)} خط گزارش زنده دارد` : 'فعلاً گزارش زنده‌ای نیست'} · به‌روز {timeAgoFa(updatedAt)}
-            </p>
-          </div>
-          <GlassButton size="md" onClick={refresh} loading={refreshing} icon={<RefreshCw size={14} />}>
-            تازه کن
-          </GlassButton>
-        </div>
+      {/* ───── همه خطوط ───── */}
+      <Section
+        title={`همه خطوط${liveCount ? ` · ${toFa(liveCount)} زنده` : ''}`}
+        action={
+          <button type="button" onClick={refresh} disabled={refreshing} className="flex items-center gap-1 text-[12px] font-bold text-blue-600 disabled:opacity-60">
+            <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} aria-hidden />
+            {timeAgoFa(updatedAt)}
+          </button>
+        }
+      >
         <GlassSegmented
           size="lg"
           label="نوع خطوط"
           value={boardGroup}
           onValueChange={setBoardGroup}
           items={[
-            { value: 'metro', label: <span className="text-xs font-black">مترو</span> },
-            { value: 'brt', label: <span className="text-xs font-black">اتوبوس / BRT</span> },
+            { value: 'metro', label: <span className="text-[13px] font-black">مترو</span> },
+            { value: 'brt', label: <span className="text-[13px] font-black">اتوبوس / BRT</span> },
           ]}
         />
         <LineBoard lines={boardLines} onPick={choose} />
-      </section>
+      </Section>
 
-      {/* ───── شفافیت روش ───── */}
-      <details className="glass-frame rounded-2xl border p-4 text-xs leading-6 text-slate-600">
-        <summary className="flex cursor-pointer items-center gap-2 font-black text-slate-800">
-          <Info size={15} aria-hidden /> این وضعیت‌ها چطور حساب می‌شن؟
+      <details className="px-1 text-[12px] leading-6 text-slate-500">
+        <summary className="flex cursor-pointer list-none items-center gap-1.5 font-bold">
+          <Info size={14} aria-hidden /> این عددها چطور حساب می‌شن؟
         </summary>
         <ul className="mt-2 list-disc space-y-1 pr-5">
-          <li>فقط گزارش‌های <b>۴۵ دقیقه اخیر</b> حساب می‌شوند و هرچه تازه‌تر باشند وزن بیشتری دارند.</li>
-          <li>از هر مسافر برای هر خط و جهت <b>فقط آخرین رأی</b> شمرده می‌شود؛ یک نفر نمی‌تواند نتیجه را بسازد.</li>
-          <li>
-            <b>اطمینان</b> از تعداد آدم‌های متفاوت، تازگی و هم‌نظری‌شان می‌آید. با یک گزارش «اطمینان کم» نشان داده می‌شود.
-          </li>
-          <li>وقتی گزارش زنده نیست، «معمولاً این ساعت» از گزارش‌های ۸ هفتهٔ قبل در همین ساعت و همین نوع روز ساخته می‌شود.</li>
-          <li>هیچ اطلاعات هویتی ذخیره نمی‌شود؛ فقط یک شناسهٔ ناشناس روی همین گوشی.</li>
+          <li>فقط گزارش‌های ۴۵ دقیقهٔ اخیر، و تازه‌ترها وزن بیشتری دارند.</li>
+          <li>از هر مسافر برای هر خط و جهت فقط آخرین رأی شمرده می‌شود.</li>
+          <li>با یک یا دو گزارش، نتیجه «هنوز قطعی نیست» نوشته می‌شود.</li>
+          <li>بدون گزارش زنده، «معمولاً این ساعت» از ۸ هفتهٔ قبل در همین ساعت و نوع روز می‌آید.</li>
+          <li>هیچ اطلاعات هویتی ذخیره نمی‌شود.</li>
         </ul>
       </details>
     </div>

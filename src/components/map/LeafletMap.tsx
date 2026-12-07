@@ -14,13 +14,22 @@ import type { LatLng, MapPoint } from './types';
 const TEHRAN: LatLng = [35.6997, 51.338];
 const STATION_LIST_MAX = 5;
 
-const stationIcon = (count: number) =>
-  L.divIcon({
+const SEVERITY_RANK = ['low', 'medium', 'high', 'critical'];
+const worstSeverity = (list: MapPoint[]) =>
+  list.reduce((w, p) => (SEVERITY_RANK.indexOf(p.severity) > SEVERITY_RANK.indexOf(w) ? p.severity : w), 'low');
+
+/** همان زبان بصری نقطه‌های GPS: دایرهٔ توپر به رنگ شدیدترین گزارش؛ اندازه با تعداد کمی بزرگ می‌شود */
+const stationIcon = (list: MapPoint[]) => {
+  const n = list.length;
+  const size = n === 1 ? 16 : Math.min(26, 18 + Math.round(Math.log2(n) * 2));
+  const color = SEVERITY_COLOR[worstSeverity(list)] ?? '#64748b';
+  return L.divIcon({
     className: '',
-    html: `<div class="station-pin">${toFa(count)}</div>`,
-    iconSize: [36, 36],
-    iconAnchor: [18, 18],
+    html: `<div class="station-pin" style="width:${size}px;height:${size}px;background:${color}">${n > 1 ? toFa(n) : ''}</div>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
   });
+};
 
 /** با تغییر فیلتر، نقشه روی نقاط موجود تنظیم می‌شود */
 function FitBounds({ positions }: { positions: LatLng[] }) {
@@ -58,7 +67,7 @@ export default function LeafletMap({ exact, approx }: { exact: MapPoint[]; appro
       <FitBounds positions={positions} />
 
       {stations.map(([id, list]) => (
-        <Marker key={id} position={list[0].station!.pos} icon={stationIcon(list.length)} title={list[0].stationName ?? undefined}>
+        <Marker key={id} position={list[0].station!.pos} icon={stationIcon(list)} title={list[0].stationName ?? undefined}>
           <Popup maxHeight={240}>
             <div dir="rtl" className="min-w-52 text-right font-sans">
               <p className="text-sm font-black text-slate-900">ایستگاه {list[0].stationName}</p>
@@ -83,8 +92,8 @@ export default function LeafletMap({ exact, approx }: { exact: MapPoint[]; appro
         <CircleMarker
           key={p.id}
           center={p.gps!}
-          radius={8}
-          pathOptions={{ color: '#ffffff', weight: 2.5, fillColor: SEVERITY_COLOR[p.severity] ?? '#64748b', fillOpacity: 0.95 }}
+          radius={6}
+          pathOptions={{ color: '#ffffff', weight: 2, fillColor: SEVERITY_COLOR[p.severity] ?? '#64748b', fillOpacity: 0.95 }}
         >
           <Popup>
             <div dir="rtl" className="min-w-52 text-right font-sans">

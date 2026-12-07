@@ -629,25 +629,20 @@ body::before {
 }
 .leaflet-popup-tip { background: rgb(255 255 255 / 0.82); box-shadow: none; }
 
-.station-pin,
-.station-pin-swatch {
-  border-radius: 999px;
-  /* بدون blur: صدها پین با backdrop-filter روی گوشی کند می‌شود */
-  background: radial-gradient(circle at 50% 30%, rgb(255 255 255 / 0.95), rgb(239 246 255 / 0.85));
-  border: 1.5px solid rgb(37 99 235 / 0.55);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 6px 16px -8px rgb(37 99 235 / 0.6);
-}
 .station-pin {
-  width: 36px;
-  height: 36px;
+  /* هم‌شکل نقطه‌های GPS: توپر، حاشیهٔ سفید، عدد کوچک */
+  border-radius: 999px;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px -1px rgb(15 23 42 / 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #1d4ed8;
+  color: #fff;
   font-weight: 800;
-  font-size: 12px;
+  font-size: 10px;
+  line-height: 1;
 }
-.station-pin-swatch { display: inline-block; width: 14px; height: 14px; }
+.station-pin-swatch { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 999px; background: #64748b; color: #fff; font-size: 9px; font-weight: 800; }
 
 :root[data-theme="dark"]:not(:has(.theme-day)) .map-stage .leaflet-bar {
   background: rgb(24 34 64 / 0.55);
@@ -666,10 +661,51 @@ body::before {
 }
 :root[data-theme="dark"]:not(:has(.theme-day)) .leaflet-popup-content-wrapper { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 18px 40px -16px rgb(0 0 0 / 0.8); }
 :root[data-theme="dark"]:not(:has(.theme-day)) .leaflet-container a.leaflet-popup-close-button { color: #94a3b8; }
-:root[data-theme="dark"]:not(:has(.theme-day)) .station-pin,
-:root[data-theme="dark"]:not(:has(.theme-day)) .station-pin-swatch {
-  background: radial-gradient(circle at 50% 30%, rgb(40 56 100 / 0.95), rgb(20 29 56 / 0.88));
-  border-color: rgb(96 165 250 / 0.6);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 6px 16px -8px rgb(0 0 0 / 0.8);
+:root[data-theme="dark"]:not(:has(.theme-day)) .station-pin { border-color: rgb(15 23 42 / 0.9); }
+
+/* ── تب‌بار: موج لمس و موج بارگذاری ── */
+.app-tab-bar a { position: relative; }
+.tab-ripple,
+.tab-wave {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 54px;
+  height: 54px;
+  margin: -27px 0 0 -27px;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(circle, color-mix(in srgb, var(--lg-fill) 38%, transparent) 0 55%, transparent 70%);
 }
-:root[data-theme="dark"]:not(:has(.theme-day)) .station-pin { color: #bfdbfe; }
+.tab-ripple { animation: tab-ripple 520ms cubic-bezier(.2,.7,.3,1) forwards; }
+.tab-wave { animation: tab-ripple 1s ease-out 200ms infinite; transform: scale(0); }
+@keyframes tab-ripple {
+  from { transform: scale(0.2); opacity: 1; }
+  to { transform: scale(1.55); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab-ripple, .tab-wave { animation-duration: 1ms; animation-iteration-count: 1; }
+}
+
+/* ── جابه‌جایی نرم محتوا در کارت‌ها ── */
+@keyframes swap-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes swap-text {
+  from { opacity: 0; transform: translateX(-8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes level-pop {
+  0% { transform: scale(0.94); }
+  60% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+.swap-in { animation: swap-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.swap-text { display: inline-block; animation: swap-text 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.level-pop { animation: level-pop 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.level-btn { transition: background-color 0.25s ease, color 0.25s ease, transform 0.15s ease, opacity 0.2s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .swap-in, .swap-text, .level-pop { animation: none; }
+}

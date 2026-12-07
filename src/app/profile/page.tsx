@@ -203,7 +203,7 @@ export default function ProfilePage() {
           </div>
 
           <div className="flex min-h-[92px] flex-col items-center justify-center rounded-2xl border border-slate-200 glass-frame px-2 py-3 text-center shadow-sm">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
               <Activity size={20} />
             </div>
             <span className="mt-1 text-xl font-black text-slate-950">{toFa(syncedCount)}</span>
@@ -211,7 +211,7 @@ export default function ProfilePage() {
           </div>
 
           <div className="flex min-h-[92px] flex-col items-center justify-center rounded-2xl border border-slate-200 glass-frame px-2 py-3 text-center shadow-sm">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
               <CircleCheck size={20} />
             </div>
             <span className="mt-1 text-xl font-black text-slate-950">{toFa(resolvedByServer)}</span>
@@ -448,7 +448,7 @@ export default function ProfilePage() {
             className="pressable flex items-center justify-between rounded-2xl border border-slate-200 glass-frame p-3.5 hover:border-slate-300"
           >
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
                 <MessageSquare size={18} />
               </span>
               <div>

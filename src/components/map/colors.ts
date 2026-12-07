@@ -1,6 +1,6 @@
 export const SEVERITY_COLOR: Record<string, string> = {
-  low: '#10b981',
-  medium: '#f59e0b',
-  high: '#ef4444',
-  critical: '#7f1d1d',
+  low: '#93c5fd',
+  medium: '#3b82f6',
+  high: '#1e40af',
+  critical: '#dc2626',
 };
