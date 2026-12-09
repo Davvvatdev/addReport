@@ -62,7 +62,7 @@ export default function MapExplorer({ points, categories, now, limit }: {
     // نقشه تا پایین صفحه می‌رود و نوار ناوبری شیشه‌ای روی آن شناور است
     <main className="flex h-[100dvh] min-h-[32rem] flex-col">
       <AppHeader
-        hideBack
+        backHref="/profile"
         title="نقشه گزارش‌ها"
         icon={MapPinned}
         eyebrow={

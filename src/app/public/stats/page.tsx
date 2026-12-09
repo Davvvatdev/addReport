@@ -54,7 +54,7 @@ export default async function StatsPage() {
 
   return (
     <div className="app-bg flex min-h-screen flex-col">
-      <AppHeader title="آمار و داده‌های باز" eyebrow="قابل استناد برای مطالبه‌گری" icon={BarChart3} backHref="/public/list" />
+      <AppHeader title="آمار و داده‌های باز" eyebrow="قابل استناد برای مطالبه‌گری" icon={BarChart3} backHref="/profile" />
 
       <main className={`${PAGE_BODY} space-y-5`}>
         <div className="grid grid-cols-2 gap-3">

@@ -81,7 +81,7 @@ export default async function PublicList({ searchParams }: { searchParams: Promi
         title="گزارش‌های عمومی"
         eyebrow={`${toFa(total)} مورد غیرحساس`}
         icon={FileText}
-        hideBack
+        backHref="/profile"
         action={<Link href="/public/stats" className="text-[12px] font-bold text-blue-600">آمار و داده باز</Link>}
       />
 

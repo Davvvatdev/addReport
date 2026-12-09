@@ -9,11 +9,13 @@ import HomeStatusPill from '@/components/home/HomeStatusPill';
 import { AppHeader, Group, PAGE_BODY, Row, Section, SectionLink } from '@/components/ui';
 import HomeQuickReport from '@/components/home/HomeQuickReport';
 import HomeCrowdTap from '@/components/home/HomeCrowdTap';
+import HomeNextTrain from '@/components/home/HomeNextTrain';
+import HomeFeatures from '@/components/home/HomeFeatures';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * صفحهٔ اول فقط سه کار دارد: وضعیت خط من، ثبت مشکل، و آخرین گزارش‌های شهر.
+ * صفحهٔ اول: وضعیت خط من، قطار بعدی، ثبت مشکل، و آخرین گزارش‌های شهر.
  * آمار، داده باز و تابلوی همه خطوط در تب‌های خودشان هستند.
  */
 export default async function Home() {
@@ -39,6 +41,10 @@ export default async function Home() {
 
       <div className={`${PAGE_BODY} flex flex-col gap-7`}>
         <HomeCrowdTap board={crowdBoard} />
+
+        <HomeNextTrain />
+
+        <HomeFeatures />
 
         <HomeQuickReport />
 

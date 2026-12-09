@@ -40,6 +40,7 @@ import { getReporterToken } from '@/lib/client';
 import { statusCls, statusLabel } from '@/lib/report-meta';
 import type { StationScorecardItem } from '@/app/api/stations/scorecard/route';
 import ThemeToggle from '@/components/ThemeToggle';
+import CityReports from '@/components/profile/CityReports';
 import { AppHeader, PAGE_BODY } from '@/components/ui';
 import { GlassButton, GlassLink, GlassSegmented } from '@/components/glass';
 
@@ -218,6 +219,9 @@ export default function ProfilePage() {
             <span className="text-[11px] font-medium text-slate-500">رفع‌شده</span>
           </div>
         </section>
+
+        {/* گزارش‌های عمومی شهر (قبلاً تب جدا در نوار پایین بود) */}
+        <CityReports />
 
         {/* تب‌ها: گزارش‌های من | کارنامه ایستگاه‌ها | نشان‌ها */}
         <GlassSegmented

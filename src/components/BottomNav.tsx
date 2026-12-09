@@ -3,13 +3,13 @@
 import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
 import { forwardRef, useEffect, useState, type ComponentProps, type CSSProperties } from 'react';
-import { Home, List, MapPinned, UserRound, Users } from 'lucide-react';
+import { Home, MapPinned, Route, UserRound, Users } from 'lucide-react';
 import { TabBar } from 'glisse';
 
 const TABS = [
   { value: 'home', href: '/', label: 'خانه', icon: <Home /> },
+  { value: 'route', href: '/trains?tab=route', label: 'مسیریابی', icon: <Route /> },
   { value: 'crowd', href: '/crowd', label: 'شلوغی', icon: <Users /> },
-  { value: 'list', href: '/public/list', label: 'گزارش‌ها', icon: <List /> },
   { value: 'map', href: '/map', label: 'نقشه', icon: <MapPinned /> },
   { value: 'profile', href: '/profile', label: 'پروفایل', icon: <UserRound /> },
 ];
@@ -18,10 +18,11 @@ const TABS_VISUAL = [...TABS].reverse();
 
 function activeTab(pathname: string | null): string | null {
   if (pathname === '/') return 'home';
+  if (pathname?.startsWith('/trains')) return 'route';
   if (pathname === '/crowd') return 'crowd';
-  if (pathname?.startsWith('/public/list') || pathname?.startsWith('/public/stats')) return 'list';
   if (pathname === '/map') return 'map';
-  if (pathname === '/profile') return 'profile';
+  // گزارش‌های شهر حالا بخشی از پروفایل است
+  if (pathname === '/profile' || pathname === '/map/reports' || pathname?.startsWith('/public/list') || pathname?.startsWith('/public/stats')) return 'profile';
   return null;
 }
 
@@ -75,7 +76,7 @@ export default function BottomNav() {
   return (
     <>
       {/* فاصله تا محتوای انتهای صفحه زیر نوار شناور پنهان نشود */}
-      {pathname !== '/map' && <div className="h-24 shrink-0" aria-hidden />}
+      {!pathname?.startsWith('/map') && <div className="h-24 shrink-0" aria-hidden />}
 
       <nav
         aria-label="ناوبری اصلی"

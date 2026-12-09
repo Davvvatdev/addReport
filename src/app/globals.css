@@ -583,6 +583,18 @@ body::before {
 }
 
 /* ══ نقشه شیشه‌ای ══ */
+/* برچسب نام ایستگاه روی نقشه‌های مترو (نقشه، انتخاب مبدأ و مقصد) */
+.leaflet-tooltip.station-tag {
+  display: flex; align-items: center; gap: 6px; direction: rtl;
+  padding: 3px 9px; border: 0; border-radius: 999px;
+  background: rgb(255 255 255 / 0.92); color: #0f172a;
+  font-family: var(--font-sans); font-size: 11px; font-weight: 800; line-height: 1.4;
+  box-shadow: 0 4px 12px -6px rgb(15 23 42 / 0.35), 0 0 0 1px rgb(15 23 42 / 0.06);
+}
+.leaflet-tooltip.station-tag::before { display: none; }
+.leaflet-tooltip.station-tag-lg, .leaflet-tooltip.station-tag-active { padding: 5px 10px 5px 12px; font-size: 13px; background: #fff; }
+.station-tag-dot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; }
+
 .map-stage .leaflet-container { font-family: inherit; }
 /* کنترل‌ها بالای نوار ناوبری شناور */
 .map-stage .leaflet-bottom { bottom: calc(6.25rem + env(safe-area-inset-bottom)); }
