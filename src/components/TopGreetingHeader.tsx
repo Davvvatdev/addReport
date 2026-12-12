@@ -77,7 +77,7 @@ export default function TopGreetingHeader() {
       {/* سمت چپ: لوگوی رسمی دیده‌بان بدون فریم و کادر */}
       <div className="flex items-center">
         <Image
-          src="/assets/logo.png"
+          src="/assets/logo.png?v=dal"
           alt="دیده‌بان حمل‌ونقل تهران"
           width={38}
           height={38}

@@ -1,33 +1,19 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import {
-  ArrowUpDown,
-  ChevronLeft,
-  CircleDot,
-  Clock,
-  Flag,
-  Footprints,
-  Loader2,
-  LocateFixed,
-  MapPinned,
-  Route,
-  RotateCcw,
-  TrainFront,
-  Users,
-  X,
-} from 'lucide-react';
+import { ArrowUpDown, ChevronLeft, Flag, Footprints, Loader2, LocateFixed, MapPinned, Route, RotateCcw, TrainFront, TriangleAlert, Users, X } from 'lucide-react';
 import { cachedMeta, loadMeta } from '@/lib/client';
 import { CROWDING_LEVELS, CROWDING_MAP, CROWD_COLORS, lineHeadline, lineShortName, type CrowdingLevel, type LineCrowding } from '@/lib/crowding';
 import { metroPaths } from '@/lib/metro-guide';
 import { faNum, fmtClock, fmtDuration, fmtWait, stationKey, type RoutePlan } from '@/lib/train-format';
-import { nearestStations, routableStations, type Nearby } from '@/lib/train-nearby';
+import { fmtDistance, nearestStations, routableStations } from '@/lib/train-nearby';
 import type { MetaLine, MetaStation } from '@/lib/types';
+import type { StationAlert } from '@/app/api/reports/stations/route';
 import { AppHeader } from '@/components/ui';
 import { GlassSegmented } from '@/components/glass';
-import type { MapFocus, RouteSeg, StationMark } from './MetroLeaflet';
+import type { MapFocus, RouteSeg, StationMark, WalkLink } from './MetroLeaflet';
 
 const MetroLeaflet = dynamic(() => import('./MetroLeaflet'), {
   ssr: false,
@@ -38,21 +24,23 @@ const MetroLeaflet = dynamic(() => import('./MetroLeaflet'), {
   ),
 });
 
-type Mode = 'guide' | 'route' | 'crowd';
+type Mode = 'route' | 'status';
 type End = 'from' | 'to';
+type Point = [number, number];
+type RouteEnd = MetaStation & { walk?: { point: Point; km: number; minutes: number } };
+type Ends = Record<End, RouteEnd | null>;
 type Plan = RoutePlan & { originId: string; destinationId: string };
 
-const MODES: Mode[] = ['guide', 'route', 'crowd'];
 const EYEBROW: Record<Mode, string> = {
-  guide: 'نزدیک‌ترین ایستگاه و خطوط',
-  route: 'مبدأ و مقصد را روی نقشه بزن',
-  crowd: 'وضعیت زنده‌ی یک ساعت اخیر',
+  route: 'روی یک نقطه یا ایستگاه بزن',
+  status: 'شلوغی زنده و خرابی‌های باز ایستگاه‌ها',
 };
 const NO_DATA = '#94a3b8';
+const ALERT = '#7c3aed';
 
 const isMetro = (id: string) => id.startsWith('line-');
 const lineNo = (l: MetaLine) => Number(l.id.replace(/\D/g, '')) || 99;
-const GEO_ERROR = 'موقعیتت پیدا نشد؛ دسترسی مکان را روشن کن یا روی یک ایستگاه بزن.';
+const GEO_ERROR = 'موقعیتت پیدا نشد؛ دسترسی مکان را روشن کن یا روی نقشه بزن.';
 
 function locateMe(): Promise<[number, number]> {
   return new Promise((resolve, reject) => {
@@ -66,28 +54,29 @@ function locateMe(): Promise<[number, number]> {
 }
 
 /**
- * تب نقشه با سه حالت:
- * «از کجا برم» (نقشه‌ی راهنما و نزدیک‌ترین ایستگاه)، «مسیریابی» (مبدأ و مقصد روی همین نقشه)
- * و «شلوغی» (رنگ هر خط = شلوغی زنده‌اش). نقشه‌ی گزارش‌ها در /map/reports است.
+ * تب نقشه با دو حالت:
+ * «مسیریابی» (مبدأ و مقصد روی همین نقشه) و «شلوغی و خرابی»
+ * (رنگ هر خط = شلوغی زنده‌اش، نشان بنفش = گزارش خرابی باز ایستگاه).
  */
 export default function MetroMap() {
   const [meta, setMeta] = useState<{ lines: MetaLine[]; stations: MetaStation[] } | null>(null);
-  const [mode, setMode] = useState<Mode>('guide');
+  const [mode, setMode] = useState<Mode>('route');
   const [selected, setSelected] = useState<MetaStation | null>(null);
-  const [line, setLine] = useState<string | null>(null);
   const [me, setMe] = useState<[number, number] | null>(null);
-  const [near, setNear] = useState<Nearby[] | null>(null);
   const [focus, setFocus] = useState<MapFocus | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   // مسیریابی
-  const [ends, setEnds] = useState<{ from: MetaStation | null; to: MetaStation | null }>({ from: null, to: null });
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
+  const [ends, setEnds] = useState<Ends>({ from: null, to: null });
   const [pick, setPick] = useState<End>('from');
   const [plan, setPlan] = useState<Plan | null>(null);
   const [planState, setPlanState] = useState<'idle' | 'loading' | 'error'>('idle');
   const [planError, setPlanError] = useState<string | null>(null);
-  // شلوغی
+  // شلوغی و خرابی
   const [board, setBoard] = useState<LineCrowding[] | null>(null);
+  const [faults, setFaults] = useState<StationAlert[] | null>(null);
 
   useEffect(() => {
     const c = cachedMeta();
@@ -99,12 +88,13 @@ export default function MetroMap() {
   const stations = useMemo(() => routableStations((meta?.stations ?? []).filter((s) => s.lineIds.some(isMetro))), [meta]);
   const paths = useMemo(() => metroPaths(stations), [stations]);
   const lineById = useMemo(() => new Map(lines.map((l) => [l.id, l])), [lines]);
+  const stationById = useMemo(() => new Map(stations.map((s) => [s.id, s])), [stations]);
   const byKey = useMemo(() => new Map(stations.map((s) => [stationKey(s.name), s])), [stations]);
 
-  // حالت از آدرس: /map?mode=route|crowd
+  // حالت از آدرس: /map?mode=status (نشانی قدیمی ?mode=crowd هم کار می‌کند)
   useEffect(() => {
-    const m = new URLSearchParams(window.location.search).get('mode') as Mode | null;
-    if (m && MODES.includes(m)) queueMicrotask(() => changeMode(m));
+    const m = new URLSearchParams(window.location.search).get('mode');
+    if (m === 'status' || m === 'crowd') queueMicrotask(() => changeMode('status'));
     // فقط بار اول
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -118,24 +108,44 @@ export default function MetroMap() {
     }
     return map;
   }, [board]);
+  const faultOf = useMemo(() => new Map((faults ?? []).map((f) => [f.stationId, f])), [faults]);
+  const alerts = useMemo(() => {
+    if (mode !== 'status' || !faults) return undefined;
+    return Object.fromEntries(faults.filter((f) => stationById.has(f.stationId)).map((f) => [f.stationId, f.count]));
+  }, [mode, faults, stationById]);
+
   const realColor = (id: string) => lineById.get(id)?.color ?? '#64748b';
   const lineColor = (id: string) => {
-    if (mode !== 'crowd') return realColor(id);
+    if (mode !== 'status') return realColor(id);
     const c = crowdOf.get(id);
     return c ? CROWD_COLORS[c.level] : NO_DATA;
   };
   const colorOf = (s: MetaStation) => lineColor(s.lineIds.find(isMetro) ?? '');
-  const dashed = mode === 'crowd' ? (id: string) => !crowdOf.get(id)?.live : undefined;
+  const dashed = mode === 'status' ? (id: string) => !crowdOf.get(id)?.live : undefined;
 
   const move = (f: Omit<MapFocus, 'key'>) => setFocus({ ...f, key: Date.now() });
 
   /* ---------- مسیریابی روی نقشه ---------- */
-  async function loadRoute(from: MetaStation, to: MetaStation) {
+  function atPoint(point: Point): RouteEnd | null {
+    const near = nearestStations(stations, ...point, 1)[0];
+    if (!near) return null;
+    return {
+      ...near.station,
+      walk: { point, km: near.km, minutes: near.km < 0.05 ? 0 : near.walkMin },
+    };
+  }
+
+  async function loadRoute(from: RouteEnd, to: RouteEnd) {
+    const controller = new AbortController();
+    request.current = controller;
     setPlanState('loading');
     setPlanError(null);
     try {
-      const res = await fetch(`/api/trains/route?${new URLSearchParams({ from: from.id, to: to.id })}`, { cache: 'no-store' });
+      const query = new URLSearchParams({ from: from.id, to: to.id });
+      if (from.walk?.minutes) query.set('walk', String(from.walk.minutes));
+      const res = await fetch('/api/trains/route?' + query, { cache: 'no-store', signal: controller.signal });
       const body = await res.json();
+      if (controller.signal.aborted) return;
       if (!res.ok) {
         setPlan(null);
         setPlanError(body?.error ?? 'مسیر پیدا نشد.');
@@ -145,40 +155,41 @@ export default function MetroMap() {
       setPlan(body);
       setPlanState('idle');
       const pts = (body as Plan).legs.flatMap((l) => l.stations.map((n) => byKey.get(stationKey(n))).filter((s): s is MetaStation => !!s?.lat));
-      if (pts.length) move({ bounds: pts.map((s) => [s.lat!, s.lng!] as [number, number]), padBottom: 360 });
+      const bounds = pts.map((s): Point => [s.lat!, s.lng!]);
+      if (from.walk) bounds.push(from.walk.point);
+      if (to.walk) bounds.push(to.walk.point);
+      if (bounds.length) move({ bounds, padBottom: 380 });
     } catch {
+      if (controller.signal.aborted) return;
       setPlan(null);
       setPlanError('اتصال برقرار نشد؛ دوباره امتحان کن.');
       setPlanState('error');
     }
   }
 
-  function setEnd(end: End, s: MetaStation | null) {
-    const next = { ...ends, [end]: s };
-    if (next.from && next.to && next.from.id === next.to.id) next[end === 'from' ? 'to' : 'from'] = null;
+  function updateEnds(next: Ends, active: End) {
+    request.current?.abort();
     setEnds(next);
+    setPick(active);
     setPlan(null);
     setPlanError(null);
     setPlanState('idle');
-    // بعد از مبدأ نوبت مقصد است و برعکس
-    setPick(!next.to ? 'to' : !next.from ? 'from' : end);
-    // نقشه را بزرگ نکن تا انتخاب طرف دیگر راحت باشد
-    if (next.from && next.to) loadRoute(next.from, next.to);
+    setMessage(null);
+    if (!next.from || !next.to || next.from.id === next.to.id) return;
+    loadRoute(next.from, next.to);
+  }
+
+  function setEnd(end: End, station: RouteEnd, base = ends) {
+    const next = { ...base, [end]: station };
+    updateEnds(next, !next.from ? 'from' : !next.to ? 'to' : end);
   }
 
   function swap() {
-    const next = { from: ends.to, to: ends.from };
-    setEnds(next);
-    setPlan(null);
-    if (next.from && next.to) loadRoute(next.from, next.to);
+    updateEnds({ from: ends.to, to: ends.from }, pick === 'from' ? 'to' : 'from');
   }
 
   function resetRoute() {
-    setEnds({ from: null, to: null });
-    setPick('from');
-    setPlan(null);
-    setPlanError(null);
-    setPlanState('idle');
+    updateEnds({ from: null, to: null }, 'from');
   }
 
   const route: RouteSeg[] | null = useMemo(() => {
@@ -192,75 +203,82 @@ export default function MetroMap() {
     }));
   }, [mode, plan, byKey, lineById]);
 
+  const walks: WalkLink[] = [];
   const marks: Record<string, StationMark> = {};
   if (mode === 'route') {
     plan?.legs.slice(1).forEach((l) => {
       const s = byKey.get(stationKey(l.stations[0]));
       if (s) marks[s.id] = 'transfer';
     });
-    if (ends.from) marks[ends.from.id] = 'from';
-    if (ends.to) marks[ends.to.id] = 'to';
+    for (const end of ['from', 'to'] as const) {
+      const station = ends[end];
+      if (!station) continue;
+      marks[station.id] = end;
+      if (station.walk) walks.push({ end, point: station.walk.point, station: [station.lat!, station.lng!] });
+    }
   }
 
   /* ---------- حالت‌ها ---------- */
   function changeMode(m: Mode) {
     setMode(m);
     setSelected(null);
-    setLine(null);
     setMessage(null);
-    if (m === 'crowd' && !board) {
+    if (m !== 'status') return;
+    if (!board)
       fetch('/api/crowding', { cache: 'no-store' })
         .then((r) => r.json())
         .then((b) => setBoard(b.lines ?? []))
         .catch(() => setBoard([]));
-    }
+    if (!faults)
+      fetch('/api/reports/stations', { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((b) => setFaults(b.stations ?? []))
+        .catch(() => setFaults([]));
   }
 
-  function tapStation(s: MetaStation | null) {
+  function tapPoint(point: Point) {
+    if (mode === 'status') {
+      setSelected(null);
+      setMessage(null);
+      return;
+    }
+    const nearest = atPoint(point);
+    if (nearest) setEnd(pick, nearest);
+    else setMessage('ایستگاه‌ها هنوز بارگیری نشده‌اند.');
+  }
+
+  function tapStation(s: MetaStation) {
     if (mode === 'route') {
-      if (s) setEnd(pick, s);
+      setEnd(pick, s);
       return;
     }
     setSelected(s);
     setMessage(null);
-    if (s) move({ center: [s.lat!, s.lng!] });
+    move({ center: [s.lat!, s.lng!], padBottom: 300 });
   }
 
-  /** از کارت ایستگاه به مسیریابی روی همین نقشه */
-  function routeWith(end: End, s: MetaStation) {
+  /** از کارت ایستگاه در حالت شلوغی به مسیریابی تا همان ایستگاه */
+  function routeTo(s: MetaStation) {
     changeMode('route');
-    const next = { from: end === 'from' ? s : null, to: end === 'to' ? s : null };
-    // اگر موقعیتم معلوم است، نزدیک‌ترین ایستگاه مبدأ می‌شود
-    if (end === 'to' && near?.[0] && near[0].station.id !== s.id) next.from = near[0].station;
-    setEnds(next);
-    setPlan(null);
-    setPick(next.from ? 'to' : 'from');
-    if (next.from && next.to) loadRoute(next.from, next.to);
-    else move({ center: [s.lat!, s.lng!], zoom: 12 });
+    const from = me ? atPoint(me) : null;
+    setEnd('to', s, { from: from && from.id !== s.id ? from : null, to: null });
+    if (!from) move({ center: [s.lat!, s.lng!], zoom: 12 });
   }
 
-  function pickLine(id: string | null) {
-    setLine(id);
-    setSelected(null);
-    const pts = id ? paths.filter((p) => p.lineId === id).flatMap((p) => p.points) : paths.flatMap((p) => p.points);
-    if (pts.length) move({ bounds: pts, padBottom: 250 });
-  }
-
-  /** موقعیت من: در «از کجا برم» سه ایستگاه نزدیک، در مسیریابی مبدأ */
+  /** موقعیت من: در مسیریابی نزدیک‌ترین ایستگاه مبدأ می‌شود، در شلوغی کارت نزدیک‌ترین ایستگاه باز می‌شود */
   async function locate() {
     setBusy(true);
     setMessage(null);
     try {
       const pos = await locateMe();
       setMe(pos);
-      const list = nearestStations(stations, pos[0], pos[1], 3);
-      setNear(list);
-      if (mode === 'route' && list[0]) {
-        setEnd('from', list[0].station);
-        if (!ends.to) move({ center: [list[0].station.lat!, list[0].station.lng!], zoom: 13 });
-      } else if (list[0]) {
-        setSelected(null);
-        move({ bounds: [pos, ...list.map((n) => [n.station.lat!, n.station.lng!] as [number, number])], padBottom: 360 });
+      const nearest = atPoint(pos);
+      if (nearest && mode === 'route') {
+        setEnd('from', nearest);
+        if (!ends.to) move({ bounds: [pos, [nearest.lat!, nearest.lng!]], padBottom: 300 });
+      } else if (nearest) {
+        setSelected(nearest);
+        move({ bounds: [pos, [nearest.lat!, nearest.lng!]], padBottom: 330 });
       }
     } catch {
       setMessage(GEO_ERROR);
@@ -268,151 +286,34 @@ export default function MetroMap() {
     setBusy(false);
   }
 
-  const walkTo = (s: MetaStation) => (me ? nearestStations([s], me[0], me[1], 1)[0] : null);
-  const badges = (s: MetaStation, small = false) =>
+  const badges = (s: MetaStation) =>
     s.lineIds
       .filter(isMetro)
       .map((id) => lineById.get(id))
       .filter((l): l is MetaLine => !!l)
       .map((l) => (
-        <span
-          key={l.id}
-          className={`rounded-full px-1.5 font-black text-white ${small ? 'text-[9.5px]' : 'text-[10px]'}`}
-          style={{ background: l.color ?? '#64748b' }}
-        >
+        <span key={l.id} className="rounded-full px-1.5 text-[10px] font-black text-white" style={{ background: l.color ?? '#64748b' }}>
           {lineShortName(l.name)}
         </span>
       ));
 
-  const chip =
-    'flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-white px-3 text-[12.5px] font-black text-slate-700 shadow-sm ring-1 ring-slate-200 active:scale-95';
   const card = 'rounded-3xl bg-white p-3.5 shadow-xl ring-1 ring-slate-200/80';
+  const dot = <span className="h-1 w-1 shrink-0 rounded-full bg-slate-300" aria-hidden />;
+  const both = !!(ends.from && ends.to);
+  const sameStation = both && ends.from?.id === ends.to?.id;
+  const walkFrom = ends.from?.walk?.minutes ?? 0;
+  const walkTo = ends.to?.walk?.minutes ?? 0;
+  const detailParams = new URLSearchParams({ tab: 'route', from: ends.from?.id ?? '', to: ends.to?.id ?? '' });
+  if (walkFrom) detailParams.set('walkFrom', String(walkFrom));
+  if (walkTo) detailParams.set('walkTo', String(walkTo));
 
-  /* ---------- کارت‌های پایین نقشه ---------- */
-  const stationCard = selected && (
-    <div className={card}>
-      <div className="flex items-center gap-3">
-        <span
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white"
-          style={{ background: realColor(selected.lineIds.find(isMetro) ?? '') }}
-        >
-          <TrainFront size={21} aria-hidden />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[17px] font-black text-slate-900">{selected.name}</p>
-          <p className="mt-0.5 flex flex-wrap items-center gap-1 text-[12px] font-bold text-slate-500">
-            {badges(selected)}
-            {walkTo(selected) && <span className="mr-1">· {faNum(walkTo(selected)!.walkMin)} دقیقه پیاده از تو</span>}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setSelected(null)}
-          aria-label="بستن"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 active:scale-95"
-        >
-          <X size={17} />
-        </button>
-      </div>
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        <button
-          type="button"
-          onClick={() => routeWith('from', selected)}
-          className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-2xl bg-blue-600 text-[12.5px] font-black text-white active:scale-95"
-        >
-          <CircleDot size={17} aria-hidden />
-          از اینجا
-        </button>
-        <button
-          type="button"
-          onClick={() => routeWith('to', selected)}
-          className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-2xl bg-slate-900 text-[12.5px] font-black text-white active:scale-95"
-        >
-          <Flag size={17} aria-hidden />
-          تا اینجا
-        </button>
-        <Link
-          href={`/trains?station=${selected.id}`}
-          className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-2xl bg-slate-100 text-[12.5px] font-black text-slate-700 active:scale-95"
-        >
-          <Clock size={17} aria-hidden />
-          قطار بعدی
-        </Link>
-      </div>
-    </div>
-  );
+  const walkLabel = (walk: NonNullable<RouteEnd['walk']>) =>
+    walk.minutes ? `حدود ${fmtDuration(walk.minutes)} پیاده` : 'کنار ایستگاه';
 
-  const guidePanel = near ? (
-    <div className={card}>
-      <div className="mb-1.5 flex items-center justify-between">
-        <p className="text-[13px] font-black text-slate-900">نزدیک‌ترین ایستگاه‌ها به تو</p>
-        <button type="button" onClick={() => setNear(null)} aria-label="بستن" className="text-slate-400">
-          <X size={16} />
-        </button>
-      </div>
-      <ul className="divide-y divide-slate-100">
-        {near.map((n) => (
-          <li key={n.station.id}>
-            <button
-              type="button"
-              onClick={() => tapStation(n.station)}
-              className="flex w-full items-center gap-2.5 py-2 text-right active:opacity-70"
-            >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white" style={{ background: colorOf(n.station) }}>
-                <TrainFront size={16} aria-hidden />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[14px] font-black text-slate-900">{n.station.name}</span>
-                <span className="mt-0.5 flex gap-1">{badges(n.station, true)}</span>
-              </span>
-              <span className="flex shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-[11.5px] font-black text-slate-600">
-                <Footprints size={13} aria-hidden />
-                {faNum(n.walkMin)} دقیقه
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  ) : (
-    <>
-      <button
-        type="button"
-        onClick={locate}
-        className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-blue-600 text-[14px] font-black text-white shadow-lg active:scale-[0.98]"
-      >
-        {busy ? <Loader2 size={18} className="animate-spin" /> : <LocateFixed size={18} />}
-        نزدیک‌ترین ایستگاه به من کجاست؟
-      </button>
-      <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5">
-        {line && (
-          <button type="button" onClick={() => pickLine(null)} className={chip}>
-            همه خطوط
-          </button>
-        )}
-        {lines.map((l) => {
-          const on = line === l.id;
-          return (
-            <button
-              key={l.id}
-              type="button"
-              onClick={() => pickLine(on ? null : l.id)}
-              aria-pressed={on}
-              className={`${chip} ${on ? 'text-white ring-0' : ''}`}
-              style={on ? { background: l.color ?? '#64748b' } : undefined}
-            >
-              {!on && <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: l.color ?? '#64748b' }} />}
-              {lineShortName(l.name)}
-            </button>
-          );
-        })}
-      </div>
-    </>
-  );
-
+  /* ---------- مسیریابی ---------- */
   const slot = (end: End) => {
     const s = ends[end];
-    const on = pick === end && !(ends.from && ends.to);
+    const on = pick === end && !both;
     return (
       <button
         type="button"
@@ -423,28 +324,20 @@ export default function MetroMap() {
         <span className="min-w-0 flex-1">
           <span className="block text-[10.5px] font-bold text-slate-400">{end === 'from' ? 'مبدأ' : 'مقصد'}</span>
           <span className={`block truncate text-[14px] font-black ${s ? 'text-slate-900' : on ? 'text-blue-700' : 'text-slate-400'}`}>
-            {s ? s.name : on ? 'روی نقشه یک ایستگاه بزن' : 'انتخاب نشده'}
+            {s ? s.name : on ? 'روی نقطه یا ایستگاه بزن' : 'انتخاب نشده'}
           </span>
+          {s?.walk && (
+            <span className={`flex flex-wrap items-center gap-x-1 text-[11.5px] font-bold ${s.walk.km > 2.5 ? 'text-amber-700' : 'text-blue-700'}`}>
+              <Footprints size={14} aria-hidden />
+              {walkLabel(s.walk)}
+              {s.walk.minutes > 0 && <span className="font-medium text-slate-500">({fmtDistance(s.walk.km * 1.3)})</span>}
+            </span>
+          )}
         </span>
-        {end === 'from' && !s && (
-          <span
-            role="button"
-            tabIndex={0}
-            onClick={(e) => {
-              e.stopPropagation();
-              locate();
-            }}
-            className="flex shrink-0 items-center gap-1 rounded-full bg-white px-2 py-1 text-[11px] font-black text-blue-700 ring-1 ring-blue-200"
-          >
-            {busy ? <Loader2 size={13} className="animate-spin" /> : <LocateFixed size={13} />}
-            نزدیک من
-          </span>
-        )}
       </button>
     );
   };
 
-  const both = !!(ends.from && ends.to);
   const iconBtn = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 active:scale-95 disabled:opacity-40';
   const tools = (vertical: boolean) => (
     <div className={`flex gap-1.5 ${vertical ? 'flex-col' : ''}`}>
@@ -461,20 +354,29 @@ export default function MetroMap() {
     <button
       type="button"
       onClick={() => setPick(end)}
+      aria-pressed={pick === end}
+      aria-label={`${end === 'from' ? 'مبدأ' : 'مقصد'}، ${ends[end]?.name}`}
       className={`flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[13px] font-black text-slate-900 ${pick === end ? 'bg-blue-50 ring-2 ring-blue-500' : 'bg-slate-50'}`}
     >
       <span
         className={`h-2.5 w-2.5 shrink-0 rounded-full ${end === 'from' ? 'bg-blue-600' : 'border-[2.5px] border-slate-900 bg-white'}`}
         aria-hidden
       />
-      <span className="truncate">{ends[end]?.name}</span>
+      <span className="min-w-0 text-right">
+        <span className="block truncate">{ends[end]?.name}</span>
+        {ends[end]?.walk && (
+          <span className="flex items-center gap-1 whitespace-nowrap text-[11px] font-bold text-slate-600">
+            <Footprints size={13} aria-hidden />
+            {ends[end].walk.minutes ? `حدود ${faNum(ends[end].walk.minutes)} دقیقه` : 'همین‌جا'}
+          </span>
+        )}
+      </span>
     </button>
   );
-  const dot = <span className="h-1 w-1 shrink-0 rounded-full bg-slate-300" aria-hidden />;
 
   const waitMin = plan?.ok && plan.departAt != null ? plan.departAt - plan.nowSec / 60 : null;
   const routePanel = (
-    <div className={card}>
+    <div className={`${card} max-h-[calc(100dvh-20rem)] overflow-y-auto overscroll-contain`} aria-live="polite">
       {both ? (
         <>
           <div className="flex items-center gap-1.5">
@@ -486,7 +388,9 @@ export default function MetroMap() {
             {tools(false)}
           </div>
           <p className="mt-1.5 px-1 text-[11px] font-bold text-slate-400">
-            برای عوض کردن {pick === 'from' ? 'مبدأ' : 'مقصد'}، روی ایستگاه دیگری در نقشه بزن
+            {sameStation
+              ? 'هر دو نقطه کنار یک ایستگاه‌اند. نیازی به مترو نیست.'
+              : `برای تغییر ${pick === 'from' ? 'مبدأ' : 'مقصد'}، روی نقشه بزن`}
           </p>
         </>
       ) : (
@@ -508,28 +412,26 @@ export default function MetroMap() {
 
       {plan && planState === 'idle' && (
         <div className="mt-2.5 border-t border-slate-100 pt-2.5">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="text-[16px] font-black text-slate-900">
-                {waitMin != null ? (waitMin < 1 ? 'قطار همین الان' : `قطار ${fmtWait(waitMin)} دیگر`) : 'سرویس امروز تمام شده'}
-              </p>
-              <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] font-bold text-slate-500">
-                {plan.ok && plan.arriveAt != null ? (
-                  <>
-                    <span>ساعت {fmtClock(plan.arriveAt)} می‌رسی</span>
-                    {dot}
-                    <span>{fmtDuration(plan.travelMin ?? plan.estimateMin)} راه</span>
-                  </>
-                ) : (
-                  <span>
-                    {plan.firstTomorrow != null ? `اولین قطار فردا ${fmtClock(plan.firstTomorrow)}` : `حدود ${fmtDuration(plan.estimateMin)}`}
-                  </span>
-                )}
+          <p className="text-[16px] font-black text-slate-900">
+            {waitMin == null
+              ? 'برای این مسیر امروز قطاری نمانده'
+              : walkFrom && plan.departAt != null
+                ? `ساعت ${fmtClock(plan.departAt)} سوار شو`
+                : waitMin < 1 ? 'قطار همین الان' : `قطار ${fmtWait(waitMin)} دیگر`}
+          </p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] font-bold text-slate-500">
+            {plan.ok && plan.arriveAt != null ? (
+              <>
+                <span>ساعت {fmtClock(plan.arriveAt + walkTo)} می‌رسی</span>
                 {dot}
-                <span>{plan.transfers ? `${faNum(plan.transfers)} بار عوض کردن خط` : 'بدون عوض کردن خط'}</span>
-              </p>
-            </div>
-          </div>
+                <span>{fmtDuration((plan.travelMin ?? plan.estimateMin) + walkFrom + walkTo)} راه</span>
+              </>
+            ) : (
+              <span>{plan.firstTomorrow != null ? `اولین قطار فردا ${fmtClock(plan.firstTomorrow)}` : `حدود ${fmtDuration(plan.estimateMin + walkFrom + walkTo)}`}</span>
+            )}
+            {dot}
+            <span>{plan.transfers ? `${faNum(plan.transfers)} بار عوض کردن خط` : 'بدون عوض کردن خط'}</span>
+          </p>
           <div className="mt-2 flex flex-wrap items-center gap-1">
             {plan.legs.map((l, i) => (
               <span key={i} className="flex items-center gap-1">
@@ -545,7 +447,7 @@ export default function MetroMap() {
             ))}
           </div>
           <Link
-            href={`/trains?tab=route&from=${plan.originId}&to=${plan.destinationId}`}
+            href={`/trains?${detailParams}`}
             className="mt-2.5 flex min-h-11 items-center justify-center gap-1.5 rounded-2xl bg-blue-600 text-[13.5px] font-black text-white active:scale-[0.98]"
           >
             جزئیات و ساعت هر قطار
@@ -556,58 +458,172 @@ export default function MetroMap() {
     </div>
   );
 
-  const crowdPanel = (
-    <div className={card}>
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-x-2.5 gap-y-1">
-          {CROWDING_LEVELS.map((lv) => (
-            <span key={lv.id} className="flex items-center gap-1 text-[11.5px] font-bold text-slate-600">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ background: CROWD_COLORS[lv.id] }} aria-hidden />
-              {lv.label}
-            </span>
-          ))}
-          <span className="flex items-center gap-1 text-[11.5px] font-bold text-slate-400">
-            <span className="h-0.5 w-3 border-t-2 border-dotted border-slate-400" aria-hidden />
-            بی‌خبر
-          </span>
-        </div>
-      </div>
-      {!board ? (
-        <p className="mt-3 flex items-center justify-center gap-2 text-[13px] font-bold text-slate-500">
-          <Loader2 size={16} className="animate-spin" /> در حال گرفتن وضعیت خطوط...
-        </p>
-      ) : (
-        <div className="-mx-3.5 mt-2.5 flex gap-1.5 overflow-x-auto px-3.5 pb-0.5">
-          {lines.map((l) => {
-            const c = crowdOf.get(l.id);
-            return (
-              <Link
-                key={l.id}
-                href="/crowd"
-                className="flex shrink-0 flex-col items-start rounded-2xl bg-slate-50 px-2.5 py-1.5 ring-1 ring-slate-200 active:scale-95"
-              >
-                <span className="flex items-center gap-1 text-[11px] font-black text-slate-500">
-                  <span className="h-2 w-2 rounded-full" style={{ background: l.color ?? '#64748b' }} aria-hidden />
-                  {lineShortName(l.name)}
-                </span>
-                <span className="text-[12.5px] font-black" style={{ color: c ? CROWD_COLORS[c.level] : NO_DATA }}>
-                  {c ? `${CROWDING_MAP[c.level].label}${c.live ? '' : ' (معمولاً)'}` : 'خبری نیست'}
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-      )}
-      {board && lines.every((l) => !crowdOf.get(l.id)) && (
-        <p className="mt-2 px-1 text-[12px] font-bold text-slate-500">در یک ساعت گذشته کسی شلوغی گزارش نکرده؛ اگر توی قطاری، اولین نفر باش.</p>
-      )}
+  /* ---------- شلوغی و خرابی ---------- */
+  const reportButtons = (stationId?: string) => (
+    <div className="mt-2.5 grid grid-cols-2 gap-2">
       <Link
         href="/crowd"
-        className="mt-2.5 flex min-h-11 items-center justify-center gap-1.5 rounded-2xl bg-slate-900 text-[13.5px] font-black text-white active:scale-[0.98]"
+        className="flex min-h-11 items-center justify-center gap-1.5 rounded-2xl bg-slate-900 text-[13px] font-black text-white active:scale-[0.98]"
       >
         <Users size={16} aria-hidden />
-        توی قطاری؟ شلوغی را بگو
+        شلوغی را بگو
       </Link>
+      <Link
+        href={stationId ? `/report?station=${encodeURIComponent(stationId)}` : '/report'}
+        className="flex min-h-11 items-center justify-center gap-1.5 rounded-2xl text-[13px] font-black text-white active:scale-[0.98]"
+        style={{ background: ALERT }}
+      >
+        <TriangleAlert size={16} aria-hidden />
+        خرابی را بگو
+      </Link>
+    </div>
+  );
+
+  const crowdLabel = (id: string) => {
+    const c = crowdOf.get(id);
+    return c ? `${CROWDING_MAP[c.level].label}${c.live ? '' : ' (معمولاً)'}` : 'خبری نیست';
+  };
+
+  const fault = selected ? faultOf.get(selected.id) : undefined;
+  const stationCard = selected && (
+    <div className={card}>
+      <div className="flex items-center gap-3">
+        <span
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white"
+          style={{ background: realColor(selected.lineIds.find(isMetro) ?? '') }}
+        >
+          <TrainFront size={21} aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[17px] font-black text-slate-900">{selected.name}</p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-1">{badges(selected)}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setSelected(null)}
+          aria-label="بستن"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 active:scale-95"
+        >
+          <X size={17} />
+        </button>
+      </div>
+
+      <div className="mt-3 space-y-1.5">
+        {selected.lineIds.filter(isMetro).map((id) => {
+          const c = crowdOf.get(id);
+          return (
+            <div key={id} className="flex items-center gap-2 rounded-2xl bg-slate-50 px-3 py-2 text-[13px] font-bold">
+              <Users size={15} className="shrink-0 text-slate-400" aria-hidden />
+              <span className="text-slate-500">شلوغی {lineShortName(lineById.get(id)?.name ?? '')}</span>
+              <span className="mr-auto font-black" style={{ color: c ? CROWD_COLORS[c.level] : NO_DATA }}>
+                {crowdLabel(id)}
+              </span>
+            </div>
+          );
+        })}
+        <div className={`rounded-2xl px-3 py-2 text-[13px] font-bold ${fault ? 'bg-violet-50' : 'bg-emerald-50'}`}>
+          <p className={`flex items-center gap-2 ${fault ? 'text-violet-700' : 'text-emerald-700'}`}>
+            <TriangleAlert size={15} className="shrink-0" aria-hidden />
+            {fault ? `${faNum(fault.count)} خرابی باز در این هفته` : 'این هفته خرابی‌ای گزارش نشده'}
+          </p>
+          {fault && (
+            <ul className="mt-1 space-y-0.5 pr-6 text-[12px] text-slate-600">
+              {fault.top.map((t) => (
+                <li key={t.title}>
+                  {t.title}
+                  {t.count > 1 && <span className="text-slate-400"> ({faNum(t.count)} نفر)</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      {reportButtons(selected.id)}
+      <button
+        type="button"
+        onClick={() => routeTo(selected)}
+        className="mt-2 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-2xl bg-slate-100 text-[12.5px] font-black text-slate-700 active:scale-[0.98]"
+      >
+        <Flag size={15} aria-hidden />
+        مسیر تا اینجا
+      </button>
+    </div>
+  );
+
+  const shownFaults = (faults ?? []).filter((f) => stationById.has(f.stationId));
+  const statusPanel = (
+    <div className={card}>
+      <div className="flex flex-wrap gap-x-2.5 gap-y-1">
+        {CROWDING_LEVELS.map((lv) => (
+          <span key={lv.id} className="flex items-center gap-1 text-[11.5px] font-bold text-slate-600">
+            <span className="h-2.5 w-2.5 rounded-full" style={{ background: CROWD_COLORS[lv.id] }} aria-hidden />
+            {lv.label}
+          </span>
+        ))}
+        <span className="flex items-center gap-1 text-[11.5px] font-bold text-slate-600">
+          <span
+            className="flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] font-black text-white"
+            style={{ background: ALERT }}
+            aria-hidden
+          >
+            !
+          </span>
+          خرابی
+        </span>
+      </div>
+
+      {!board || !faults ? (
+        <p className="mt-3 flex items-center justify-center gap-2 text-[13px] font-bold text-slate-500">
+          <Loader2 size={16} className="animate-spin" /> در حال گرفتن وضعیت...
+        </p>
+      ) : (
+        <>
+          <div className="-mx-3.5 mt-2.5 flex gap-1.5 overflow-x-auto px-3.5 pb-0.5">
+            {lines.map((l) => {
+              const c = crowdOf.get(l.id);
+              return (
+                <span key={l.id} className="flex shrink-0 flex-col items-start rounded-2xl bg-slate-50 px-2.5 py-1.5 ring-1 ring-slate-200">
+                  <span className="flex items-center gap-1 text-[11px] font-black text-slate-500">
+                    <span className="h-2 w-2 rounded-full" style={{ background: l.color ?? '#64748b' }} aria-hidden />
+                    {lineShortName(l.name)}
+                  </span>
+                  <span className="text-[12.5px] font-black" style={{ color: c ? CROWD_COLORS[c.level] : NO_DATA }}>
+                    {crowdLabel(l.id)}
+                  </span>
+                </span>
+              );
+            })}
+          </div>
+
+          {shownFaults.length ? (
+            <div className="-mx-3.5 mt-2 flex items-center gap-1.5 overflow-x-auto px-3.5 pb-0.5">
+              <span className="shrink-0 text-[11.5px] font-black text-violet-700">خرابی‌های باز:</span>
+              {shownFaults.slice(0, 8).map((f) => (
+                <button
+                  key={f.stationId}
+                  type="button"
+                  onClick={() => tapStation(stationById.get(f.stationId)!)}
+                  className="flex shrink-0 items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 text-[12px] font-black text-slate-800 ring-1 ring-violet-200 active:scale-95"
+                >
+                  {stationById.get(f.stationId)!.name}
+                  <span className="rounded-full px-1.5 text-[10.5px] text-white" style={{ background: ALERT }}>
+                    {faNum(f.count)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-2 px-1 text-[12px] font-bold text-emerald-700">این هفته خرابیِ بازی گزارش نشده.</p>
+          )}
+
+          {lines.every((l) => !crowdOf.get(l.id)) && (
+            <p className="mt-1.5 px-1 text-[12px] font-bold text-slate-500">در یک ساعت گذشته کسی شلوغی گزارش نکرده؛ اگر توی قطاری، اولین نفر باش.</p>
+          )}
+          <p className="mt-1.5 px-1 text-[11px] font-bold text-slate-400">روی هر ایستگاه بزن تا وضعیتش را ببینی.</p>
+        </>
+      )}
+      {reportButtons()}
     </div>
   );
 
@@ -621,15 +637,6 @@ export default function MetroMap() {
           onValueChange={changeMode}
           items={[
             {
-              value: 'guide',
-              label: (
-                <span className="inline-flex items-center gap-1 text-xs font-bold">
-                  <TrainFront size={14} />
-                  از کجا برم
-                </span>
-              ),
-            },
-            {
               value: 'route',
               label: (
                 <span className="inline-flex items-center gap-1 text-xs font-bold">
@@ -639,11 +646,11 @@ export default function MetroMap() {
               ),
             },
             {
-              value: 'crowd',
+              value: 'status',
               label: (
                 <span className="inline-flex items-center gap-1 text-xs font-bold">
-                  <Users size={14} />
-                  شلوغی
+                  <TriangleAlert size={14} />
+                  شلوغی و خرابی
                 </span>
               ),
             },
@@ -658,14 +665,17 @@ export default function MetroMap() {
             paths={paths}
             colorOf={colorOf}
             lineColor={lineColor}
-            line={mode === 'guide' ? line : null}
+            line={null}
             selectedId={selected?.id ?? null}
             me={me}
             focus={focus}
             onSelect={tapStation}
+            onPoint={tapPoint}
+            walks={walks}
             route={route}
             marks={marks}
             dashed={dashed}
+            alerts={alerts}
           />
         ) : (
           <div className="flex h-full items-center justify-center text-slate-400">
@@ -673,19 +683,18 @@ export default function MetroMap() {
           </div>
         )}
 
-        <button
-          type="button"
-          onClick={locate}
-          aria-label="موقعیت من و نزدیک‌ترین ایستگاه"
-          className="absolute right-3 top-3 z-[500] flex h-11 w-11 items-center justify-center rounded-full bg-white text-blue-700 shadow-md ring-1 ring-slate-200 active:scale-95"
-        >
-          {busy ? <Loader2 size={18} className="animate-spin" /> : <LocateFixed size={18} />}
-        </button>
-
-        {/* پایین نقشه، بالای نوار ناوبری */}
-        <div className="absolute inset-x-3 bottom-[calc(7.75rem+env(safe-area-inset-bottom))] z-[500] flex flex-col gap-2">
+        {/* پایین نقشه، بالای نوار ناوبری؛ دکمه‌ی موقعیت درست بالای کارت، دم دست شست */}
+        <div className="pointer-events-none absolute inset-x-3 bottom-[calc(var(--tab-bar-offset)+8px)] z-[500] flex flex-col gap-2 [&>*]:pointer-events-auto">
+          <button
+            type="button"
+            onClick={locate}
+            aria-label={mode === 'route' ? 'نزدیک‌ترین ایستگاه به من مبدأ شود' : 'نزدیک‌ترین ایستگاه به من'}
+            className="flex h-12 w-12 items-center justify-center self-start rounded-full bg-white text-blue-700 shadow-lg ring-1 ring-slate-200 active:scale-95"
+          >
+            {busy ? <Loader2 size={20} className="animate-spin" /> : <LocateFixed size={20} />}
+          </button>
           {message && <p className="rounded-2xl bg-white/95 px-3 py-2 text-center text-[12px] font-bold text-slate-600 shadow">{message}</p>}
-          {mode === 'route' ? routePanel : selected ? stationCard : mode === 'crowd' ? crowdPanel : guidePanel}
+          {mode === 'route' ? routePanel : selected ? stationCard : statusPanel}
         </div>
       </div>
     </main>

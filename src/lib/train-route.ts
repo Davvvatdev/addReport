@@ -181,7 +181,7 @@ export function planRoute(
   const clock = tehranClock(now);
   const tm = opts.time && /^(\d{1,2}):(\d{2})$/.exec(opts.time);
   // با پیاده‌روی تا ایستگاه، اولین قطاری حساب می‌شود که واقعاً به آن می‌رسی
-  const walkSec = Math.min(Math.max(Math.round(opts.walkMin ?? 0), 0), 90) * 60;
+  const walkSec = Math.min(Math.max(Math.round(opts.walkMin ?? 0), 0), 24 * 60) * 60;
   const refSec = (tm ? Number(tm[1]) * 3600 + Number(tm[2]) * 60 : clock.sec) + walkSec;
 
   const result = scheduleLegs(legs, day, refSec);

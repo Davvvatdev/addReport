@@ -35,7 +35,7 @@ export default async function Home() {
         hideBack
         title="دیده‌بان"
         eyebrow="حمل‌ونقل عمومی تهران"
-        leading={<Image src="/icons/icon.svg" alt="" width={40} height={40} className="h-10 w-10 shrink-0" priority />}
+        leading={<Image src="/icons/icon.svg?v=dal" alt="" width={40} height={40} className="h-10 w-10 shrink-0" priority />}
         action={<HomeStatusPill />}
       />
 

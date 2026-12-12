@@ -40,6 +40,7 @@ import { getReporterToken } from '@/lib/client';
 import { statusCls, statusLabel } from '@/lib/report-meta';
 import type { StationScorecardItem } from '@/app/api/stations/scorecard/route';
 import ThemeToggle from '@/components/ThemeToggle';
+import MapSources from '@/components/map/MapSources';
 import CityReports from '@/components/profile/CityReports';
 import { AppHeader, PAGE_BODY } from '@/components/ui';
 import { GlassButton, GlassLink, GlassSegmented } from '@/components/glass';
@@ -463,6 +464,10 @@ export default function ProfilePage() {
             <ChevronLeft size={18} className="text-slate-500" />
           </Link>
         </section>
+        <footer className="text-center text-xs text-slate-600">
+          <p className="mb-1 font-bold">منابع نقشه</p>
+          <MapSources />
+        </footer>
       </div>
 
       {/* مدال جزئیات نشان */}

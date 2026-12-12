@@ -8,7 +8,9 @@ import { createBaseLayer } from './basemap';
 const OSM_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 
-export default function BaseLayer() {
+export type MapSource = 'openfreemap' | 'osm';
+
+export default function BaseLayer({ onSourceChange }: { onSourceChange?: (source: MapSource) => void }) {
   const map = useMap();
 
   useEffect(() => {
@@ -18,6 +20,7 @@ export default function BaseLayer() {
       .then((created) => {
         if (cancelled) return;
         layer = created.addTo(map);
+        onSourceChange?.('openfreemap');
       })
       // اگر طرح برداری لود نشد (مثلاً دستگاه بدون WebGL)، نقشه ساده OSM نشان داده می‌شود
       .catch((error) => {
@@ -25,13 +28,14 @@ export default function BaseLayer() {
         if (cancelled) return;
         layer?.remove();
         layer = L.tileLayer(OSM_URL, { maxZoom: 19, attribution: OSM_ATTRIBUTION }).addTo(map);
+        onSourceChange?.('osm');
       });
 
     return () => {
       cancelled = true;
       layer?.remove();
     };
-  }, [map]);
+  }, [map, onSourceChange]);
 
   return null;
 }

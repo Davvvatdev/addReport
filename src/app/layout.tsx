@@ -18,8 +18,8 @@ export const metadata: Metadata = {
   manifest: "/manifest.json",
   icons: {
     // favicon.ico از src/app خودکار اضافه می‌شود
-    icon: [{ url: "/icons/favicon.svg", type: "image/svg+xml" }],
-    apple: "/icons/apple-touch-icon.png",
+    icon: [{ url: "/icons/favicon.svg?v=dal", type: "image/svg+xml", sizes: "any" }],
+    apple: "/icons/apple-touch-icon.png?v=dal",
   },
 };
 

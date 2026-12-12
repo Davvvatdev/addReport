@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
 :root {
+  --tab-bar-padding: max(0.75rem, env(safe-area-inset-bottom));
+  /* Glisse با آیکون، ۵۲ پیکسل ارتفاع و در هر طرف ۴ پیکسل حاشیه دارد. */
+  --tab-bar-offset: calc(60px + var(--tab-bar-padding));
   /* رنگ اکسنت شیشه‌های glisse (دکمه پرشده، اسلایدر، تب انتخاب‌شده) */
   --lg-fill: #2563eb;
   --lg-destructive: #e11d48;

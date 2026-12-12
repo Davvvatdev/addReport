@@ -80,7 +80,7 @@ export default function BottomNav() {
 
       <nav
         aria-label="ناوبری اصلی"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[var(--tab-bar-padding)]"
       >
         <div className="pointer-events-auto mx-auto flex max-w-md items-center justify-center">
           {/* glisse حباب انتخاب را چپ‌به‌راست حساب می‌کند؛ نوار LTR با ترتیب برعکس، تا «خانه» سمت راست بماند */}
