@@ -1,13 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import MapSources from './MapSources';
-import { CircleMarker, MapContainer, Marker, Polyline, Tooltip, useMap, useMapEvents } from 'react-leaflet';
+import { CircleMarker, MapContainer, Marker, Pane, Polyline, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { MetroPath } from '@/lib/metro-guide';
 import type { MetaStation } from '@/lib/types';
-import BaseLayer, { type MapSource } from './BaseLayer';
+import BaseLayer from './BaseLayer';
 import { mapLandColor } from './basemap';
 
 const TEHRAN: [number, number] = [35.7006, 51.3911];
@@ -94,23 +93,6 @@ function Events({ onZoom, onEmpty }: { onZoom: (z: number) => void; onEmpty: (po
   return null;
 }
 
-function MapCredits({ source }: { source: MapSource }) {
-  const [hidden, setHidden] = useState(false);
-  useEffect(() => {
-    if (source !== 'openfreemap') return;
-    const timer = window.setTimeout(() => setHidden(true), 5000);
-    return () => window.clearTimeout(timer);
-  }, [source]);
-
-  // پیوندها همیشه در پروفایل هم در دسترس‌اند. منبع نقشهٔ جایگزین باید روی نقشه بماند.
-  if (hidden && source !== 'osm') return null;
-  return (
-    <div className="absolute right-3 top-3 z-[450] max-w-[calc(100%-5rem)] rounded-2xl glass-frame glass-strong px-3 py-1.5 text-center text-slate-700 shadow-sm">
-      <MapSources osmOnly={source === 'osm'} />
-    </div>
-  );
-}
-
 export default function MetroLeaflet({
   stations,
   paths,
@@ -149,7 +131,6 @@ export default function MetroLeaflet({
   alerts?: Record<string, number>;
 }) {
   const [zoom, setZoom] = useState(12);
-  const [source, setSource] = useState<MapSource | null>(null);
   const routed = !!route?.length;
   const dim = (lineIds: string[]) => routed || (line != null && !lineIds.includes(line));
 
@@ -166,34 +147,38 @@ export default function MetroLeaflet({
         style={{ background: mapLandColor() }}
         className="absolute inset-0 h-full w-full"
       >
-        <BaseLayer onSourceChange={setSource} />
+        <BaseLayer />
         <Mover focus={focus} />
         <Events onZoom={setZoom} onEmpty={onPoint} />
 
         {/* خطوط: یک لایه‌ی سفید زیر هر خط تا روی نقشه خوانا باشد */}
-        {paths.map((p, i) => (
-          <Polyline
-            key={`halo-${i}`}
-            positions={p.points}
-            pathOptions={{ color: '#ffffff', weight: 9, opacity: dim([p.lineId]) ? 0.3 : 0.9, lineCap: 'round', lineJoin: 'round' }}
-            interactive={false}
-          />
-        ))}
-        {paths.map((p, i) => (
-          <Polyline
-            key={`line-${i}`}
-            positions={p.points}
-            pathOptions={{
-              color: lineColor(p.lineId),
-              weight: 5,
-              opacity: dim([p.lineId]) ? 0.18 : 1,
-              lineCap: 'round',
-              lineJoin: 'round',
-              dashArray: dashed?.(p.lineId) ? '2 9' : undefined,
-            }}
-            interactive={false}
-          />
-        ))}
+        <Pane name="network-halo" style={{ zIndex: 380, pointerEvents: 'none' }}>
+          {paths.map((p, i) => (
+            <Polyline
+              key={`halo-${p.lineId}-${i}`}
+              positions={p.points}
+              pathOptions={{ color: '#ffffff', weight: 9, opacity: dim([p.lineId]) ? 0.3 : 0.9, lineCap: 'round', lineJoin: 'round' }}
+              interactive={false}
+            />
+          ))}
+        </Pane>
+        <Pane name="network-line" style={{ zIndex: 390, pointerEvents: 'none' }}>
+          {paths.map((p, i) => (
+            <Polyline
+              key={`line-${p.lineId}-${i}`}
+              positions={p.points}
+              pathOptions={{
+                color: lineColor(p.lineId),
+                weight: p.lineId.startsWith('brt-') ? 3.5 : 5,
+                opacity: dim([p.lineId]) ? 0.18 : 1,
+                lineCap: 'round',
+                lineJoin: 'round',
+                dashArray: dashed?.(p.lineId) ? '2 9' : undefined,
+              }}
+              interactive={false}
+            />
+          ))}
+        </Pane>
 
         {/* مسیر پیشنهادی روی همه‌ی خطوط */}
         {route?.map((r, i) => (
@@ -254,7 +239,7 @@ export default function MetroLeaflet({
                 {(active ||
                   (mark && mark !== 'transfer') ||
                   (mark && zoom >= 12) ||
-                  (!faded && zoom >= LABEL_ZOOM) ||
+                  (!faded && zoom >= (s.id.startsWith('osm-') ? 16 : LABEL_ZOOM)) ||
                   (line != null && !faded && zoom >= 12)) && (
                   <Tooltip
                     permanent
@@ -280,7 +265,7 @@ export default function MetroLeaflet({
                 position={[s.lat!, s.lng!]}
                 icon={alertIcon(alerts[s.id])}
                 zIndexOffset={500}
-                eventHandlers={{ click: () => onSelect(s) }}
+                eventHandlers={{ click: (e) => { L.DomEvent.stopPropagation(e); onSelect(s); } }}
               />
             ))}
 
@@ -304,7 +289,7 @@ export default function MetroLeaflet({
           />
         )}
       </MapContainer>
-      {source && <MapCredits source={source} />}
+      
     </div>
   );
 }

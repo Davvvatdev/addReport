@@ -3,15 +3,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { ArrowUpDown, ChevronLeft, Flag, Footprints, Loader2, LocateFixed, MapPinned, Route, RotateCcw, TrainFront, TriangleAlert, Users, X } from 'lucide-react';
+import { ArrowUpDown, BusFront, ChevronLeft, Flag, Footprints, Loader2, LocateFixed, Route, RotateCcw, TrainFront, TriangleAlert, Users, X } from 'lucide-react';
 import { cachedMeta, loadMeta } from '@/lib/client';
 import { CROWDING_LEVELS, CROWDING_MAP, CROWD_COLORS, lineHeadline, lineShortName, type CrowdingLevel, type LineCrowding } from '@/lib/crowding';
+import { brtRoutes, brtPaths, brtStops, isBusStop } from '@/lib/brt-map';
+import NetworkLayers, { type Network } from './NetworkLayers';
 import { metroPaths } from '@/lib/metro-guide';
 import { faNum, fmtClock, fmtDuration, fmtWait, stationKey, type RoutePlan } from '@/lib/train-format';
 import { fmtDistance, nearestStations, routableStations } from '@/lib/train-nearby';
 import type { MetaLine, MetaStation } from '@/lib/types';
 import type { StationAlert } from '@/app/api/reports/stations/route';
-import { AppHeader } from '@/components/ui';
 import { GlassSegmented } from '@/components/glass';
 import type { MapFocus, RouteSeg, StationMark, WalkLink } from './MetroLeaflet';
 
@@ -31,10 +32,6 @@ type RouteEnd = MetaStation & { walk?: { point: Point; km: number; minutes: numb
 type Ends = Record<End, RouteEnd | null>;
 type Plan = RoutePlan & { originId: string; destinationId: string };
 
-const EYEBROW: Record<Mode, string> = {
-  route: 'روی یک نقطه یا ایستگاه بزن',
-  status: 'شلوغی زنده و خرابی‌های باز ایستگاه‌ها',
-};
 const NO_DATA = '#94a3b8';
 const ALERT = '#7c3aed';
 
@@ -60,7 +57,11 @@ function locateMe(): Promise<[number, number]> {
  */
 export default function MetroMap() {
   const [meta, setMeta] = useState<{ lines: MetaLine[]; stations: MetaStation[] } | null>(null);
-  const [mode, setMode] = useState<Mode>('route');
+  const [mode, setMode] = useState<Mode>('status');
+  const [network, setNetwork] = useState<Network>('metro');
+  const [direction, setDirection] = useState(0);
+  const busOnly = network === 'brt';
+  const filterDirection = busOnly && mode === 'route' ? direction : 0;
   const [selected, setSelected] = useState<MetaStation | null>(null);
   const [me, setMe] = useState<[number, number] | null>(null);
   const [focus, setFocus] = useState<MapFocus | null>(null);
@@ -84,17 +85,28 @@ export default function MetroMap() {
     loadMeta().then((m) => m && setMeta(m));
   }, []);
 
-  const lines = useMemo(() => (meta?.lines ?? []).filter((l) => isMetro(l.id)).sort((a, b) => lineNo(a) - lineNo(b)), [meta]);
-  const stations = useMemo(() => routableStations((meta?.stations ?? []).filter((s) => s.lineIds.some(isMetro))), [meta]);
-  const paths = useMemo(() => metroPaths(stations), [stations]);
-  const lineById = useMemo(() => new Map(lines.map((l) => [l.id, l])), [lines]);
-  const stationById = useMemo(() => new Map(stations.map((s) => [s.id, s])), [stations]);
-  const byKey = useMemo(() => new Map(stations.map((s) => [stationKey(s.name), s])), [stations]);
+  const lines = useMemo(() => (meta?.lines ?? []).filter(l =>
+    (network !== 'brt' && isMetro(l.id)) || (network !== 'metro' && l.mode === 'brt')
+  ).sort((a,b) => Number(isMetro(b.id)) - Number(isMetro(a.id)) || lineNo(a) - lineNo(b)), [meta, network]);
+  const metro = useMemo(() => routableStations((meta?.stations ?? []).filter(s => s.lineIds.some(isMetro)))
+    .map(s => ({ ...s, lineIds: s.lineIds.filter(isMetro) })), [meta]);
+  const bus = useMemo(() => brtStops(meta?.stations ?? []), [meta]);
+  const busById = useMemo(() => new Map(bus.map(s => [s.id,s])), [bus]);
+  const selectedBus = selected && busById.get(selected.id);
+  const stations = useMemo(() => network === 'metro' ? metro : network === 'both' ? [...metro,...bus]
+    : filterDirection ? bus.filter(s => s.routes.includes(filterDirection)) : bus, [network,metro,bus,filterDirection]);
+  const railPaths = useMemo(() => metroPaths(metro), [metro]);
+  const paths = useMemo(() => network === 'metro' ? railPaths : network === 'both' ? [...railPaths,...brtPaths]
+    : filterDirection ? brtPaths.filter(p => p.direction === filterDirection) : brtPaths, [network,railPaths,filterDirection]);
+  const lineById = useMemo(() => new Map(meta?.lines.map(l => [l.id,l])), [meta]);
+  const reportId = (s: MetaStation) => isBusStop(s) ? busById.get(s.id)?.reportId : s.id;
+  const stationById = useMemo(() => new Map(stations.map(s => [busById.get(s.id)?.reportId ?? s.id,s])), [stations,busById]);
+  const byKey = useMemo(() => new Map(metro.map(s => [stationKey(s.name),s])), [metro]);
 
-  // حالت از آدرس: /map?mode=status (نشانی قدیمی ?mode=crowd هم کار می‌کند)
+  // ورود عادی نقشه، داده‌های شلوغی و خرابی را هم می‌گیرد. مسیریابی لینک مستقیم دارد.
   useEffect(() => {
     const m = new URLSearchParams(window.location.search).get('mode');
-    if (m === 'status' || m === 'crowd') queueMicrotask(() => changeMode('status'));
+    queueMicrotask(() => changeMode(m === 'route' ? 'route' : 'status'));
     // فقط بار اول
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -111,23 +123,23 @@ export default function MetroMap() {
   const faultOf = useMemo(() => new Map((faults ?? []).map((f) => [f.stationId, f])), [faults]);
   const alerts = useMemo(() => {
     if (mode !== 'status' || !faults) return undefined;
-    return Object.fromEntries(faults.filter((f) => stationById.has(f.stationId)).map((f) => [f.stationId, f.count]));
-  }, [mode, faults, stationById]);
+    return Object.fromEntries(stations.map(s => [s.id, faultOf.get(busById.get(s.id)?.reportId ?? s.id)?.count ?? 0]));
+  }, [mode, faults, stations, busById, faultOf]);
 
   const realColor = (id: string) => lineById.get(id)?.color ?? '#64748b';
   const lineColor = (id: string) => {
     if (mode !== 'status') return realColor(id);
     const c = crowdOf.get(id);
-    return c ? CROWD_COLORS[c.level] : NO_DATA;
+    return c ? CROWD_COLORS[c.level] : id.startsWith('brt-') ? '#475569' : NO_DATA;
   };
-  const colorOf = (s: MetaStation) => lineColor(s.lineIds.find(isMetro) ?? '');
+  const colorOf = (s: MetaStation) => lineColor(s.lineIds[0] ?? '');
   const dashed = mode === 'status' ? (id: string) => !crowdOf.get(id)?.live : undefined;
 
   const move = (f: Omit<MapFocus, 'key'>) => setFocus({ ...f, key: Date.now() });
 
   /* ---------- مسیریابی روی نقشه ---------- */
-  function atPoint(point: Point): RouteEnd | null {
-    const near = nearestStations(stations, ...point, 1)[0];
+  function atPoint(point: Point, railOnly = false): RouteEnd | null {
+    const near = nearestStations(!railOnly && (mode === 'status' || busOnly) ? stations : metro, ...point, 1)[0];
     if (!near) return null;
     return {
       ...near.station,
@@ -237,7 +249,7 @@ export default function MetroMap() {
   }
 
   function tapPoint(point: Point) {
-    if (mode === 'status') {
+    if (mode === 'status' || busOnly) {
       setSelected(null);
       setMessage(null);
       return;
@@ -248,8 +260,9 @@ export default function MetroMap() {
   }
 
   function tapStation(s: MetaStation) {
-    if (mode === 'route') {
-      setEnd(pick, s);
+    if (mode === 'route' && !busOnly) {
+      if (isBusStop(s)) tapPoint([s.lat!,s.lng!]);
+      else setEnd(pick, s);
       return;
     }
     setSelected(s);
@@ -260,7 +273,13 @@ export default function MetroMap() {
   /** از کارت ایستگاه در حالت شلوغی به مسیریابی تا همان ایستگاه */
   function routeTo(s: MetaStation) {
     changeMode('route');
-    const from = me ? atPoint(me) : null;
+    if (busOnly) setNetwork('both');
+    const from = me ? atPoint(me, true) : null;
+    if (isBusStop(s)) {
+      const target = atPoint([s.lat!,s.lng!], true);
+      if (target) setEnd('to',target,{from,to:null});
+      return;
+    }
     setEnd('to', s, { from: from && from.id !== s.id ? from : null, to: null });
     if (!from) move({ center: [s.lat!, s.lng!], zoom: 12 });
   }
@@ -273,7 +292,7 @@ export default function MetroMap() {
       const pos = await locateMe();
       setMe(pos);
       const nearest = atPoint(pos);
-      if (nearest && mode === 'route') {
+      if (nearest && mode === 'route' && !busOnly) {
         setEnd('from', nearest);
         if (!ends.to) move({ bounds: [pos, [nearest.lat!, nearest.lng!]], padBottom: 300 });
       } else if (nearest) {
@@ -288,7 +307,6 @@ export default function MetroMap() {
 
   const badges = (s: MetaStation) =>
     s.lineIds
-      .filter(isMetro)
       .map((id) => lineById.get(id))
       .filter((l): l is MetaLine => !!l)
       .map((l) => (
@@ -387,6 +405,7 @@ export default function MetroMap() {
   const waitMin = plan?.ok && plan.departAt != null ? plan.departAt - plan.nowSec / 60 : null;
   const routePanel = (
     <div className={`${card} [@media(max-height:640px)]:p-2.5`} aria-live="polite">
+      {network === 'both' && <p className="mb-2 text-xs font-bold text-slate-600">مسیریابی با مترو و پیاده‌روی انجام می‌شود.</p>}
       {both ? (
         <>
           <div className="flex items-center gap-1.5">
@@ -494,15 +513,15 @@ export default function MetroMap() {
     return c ? `${CROWDING_MAP[c.level].label}${c.live ? '' : ' (معمولاً)'}` : 'خبری نیست';
   };
 
-  const fault = selected ? faultOf.get(selected.id) : undefined;
+  const fault = selected ? faultOf.get(reportId(selected) ?? '') : undefined;
   const stationCard = selected && (
     <div className={card}>
       <div className="flex items-center gap-3">
         <span
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white"
-          style={{ background: realColor(selected.lineIds.find(isMetro) ?? '') }}
+          style={{ background: realColor(selected.lineIds[0] ?? '') }}
         >
-          <TrainFront size={21} aria-hidden />
+          {selectedBus ? <BusFront size={21} aria-hidden /> : <TrainFront size={21} aria-hidden />}
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[17px] font-black text-slate-900">{selected.name}</p>
@@ -519,7 +538,10 @@ export default function MetroMap() {
       </div>
 
       <div className="mt-3 space-y-1.5">
-        {selected.lineIds.filter(isMetro).map((id) => {
+        {selectedBus && <div className="space-y-1 text-xs font-bold text-slate-600">
+          {selectedBus.directions.map(d => <p key={d.id}>خط {faNum(Number(d.lineId.slice(4)))} · {d.name}</p>)}
+        </div>}
+        {mode === 'status' && selected.lineIds.map((id) => {
           const c = crowdOf.get(id);
           return (
             <div key={id} className="flex items-center gap-2 rounded-2xl glass-inset px-3 py-2 text-[13px] font-bold">
@@ -531,7 +553,9 @@ export default function MetroMap() {
             </div>
           );
         })}
-        <div className={`rounded-2xl px-3 py-2 text-[13px] font-bold ${fault ? 'bg-violet-50' : 'bg-emerald-50'}`}>
+        {mode === 'status' && (!reportId(selected) ? (
+          <p className="text-xs text-slate-600">برای گزارش خرابی، ایستگاه را در فرم انتخاب کن.</p>
+        ) : <div className={`rounded-2xl px-3 py-2 text-[13px] font-bold ${fault ? 'bg-violet-50' : 'bg-emerald-50'}`}>
           <p className={`flex items-center gap-2 ${fault ? 'text-violet-700' : 'text-emerald-700'}`}>
             <TriangleAlert size={15} className="shrink-0" aria-hidden />
             {fault ? `${faNum(fault.count)} خرابی باز در این هفته` : 'این هفته خرابی‌ای گزارش نشده'}
@@ -546,129 +570,65 @@ export default function MetroMap() {
               ))}
             </ul>
           )}
-        </div>
+        </div>)}
       </div>
 
-      {reportButtons(selected.id)}
+      {mode === 'status' && reportButtons(reportId(selected))}
       <button
         type="button"
         onClick={() => routeTo(selected)}
         className="mt-2 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-2xl glass-control text-[12.5px] font-black text-slate-700 active:scale-[0.98]"
       >
         <Flag size={15} aria-hidden />
-        مسیر تا اینجا
+        {selectedBus ? 'مسیر با مترو و پیاده‌روی تا اینجا' : 'مسیر تا اینجا'}
       </button>
-    </div>
-  );
-
-  const shownFaults = (faults ?? []).filter((f) => stationById.has(f.stationId));
-  const statusPanel = (
-    <div className={card}>
-      <div className="flex flex-wrap gap-x-2.5 gap-y-1">
-        {CROWDING_LEVELS.map((lv) => (
-          <span key={lv.id} className="flex items-center gap-1 text-[11.5px] font-bold text-slate-600">
-            <span className="h-2.5 w-2.5 rounded-full" style={{ background: CROWD_COLORS[lv.id] }} aria-hidden />
-            {lv.label}
-          </span>
-        ))}
-        <span className="flex items-center gap-1 text-[11.5px] font-bold text-slate-600">
-          <span
-            className="flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] font-black text-white"
-            style={{ background: ALERT }}
-            aria-hidden
-          >
-            !
-          </span>
-          خرابی
-        </span>
-      </div>
-
-      {!board || !faults ? (
-        <p className="mt-3 flex items-center justify-center gap-2 text-[13px] font-bold text-slate-500">
-          <Loader2 size={16} className="animate-spin" /> در حال گرفتن وضعیت...
-        </p>
-      ) : (
-        <>
-          <div className="-mx-3.5 mt-2.5 flex gap-1.5 overflow-x-auto px-3.5 pb-0.5">
-            {lines.map((l) => {
-              const c = crowdOf.get(l.id);
-              return (
-                <span key={l.id} className="flex shrink-0 flex-col items-start rounded-2xl glass-inset px-2.5 py-1.5 ring-1 ring-slate-200">
-                  <span className="flex items-center gap-1 text-[11px] font-black text-slate-500">
-                    <span className="h-2 w-2 rounded-full" style={{ background: l.color ?? '#64748b' }} aria-hidden />
-                    {lineShortName(l.name)}
-                  </span>
-                  <span className="text-[12.5px] font-black" style={{ color: c ? CROWD_COLORS[c.level] : 'var(--color-slate-600)' }}>
-                    {crowdLabel(l.id)}
-                  </span>
-                </span>
-              );
-            })}
-          </div>
-
-          {shownFaults.length ? (
-            <div className="-mx-3.5 mt-2 flex items-center gap-1.5 overflow-x-auto px-3.5 pb-0.5">
-              <span className="shrink-0 text-[11.5px] font-black text-violet-700">خرابی‌های باز:</span>
-              {shownFaults.slice(0, 8).map((f) => (
-                <button
-                  key={f.stationId}
-                  type="button"
-                  onClick={() => tapStation(stationById.get(f.stationId)!)}
-                  className="flex shrink-0 items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 text-[12px] font-black text-slate-800 ring-1 ring-violet-200 active:scale-95"
-                >
-                  {stationById.get(f.stationId)!.name}
-                  <span className="rounded-full px-1.5 text-[10.5px] text-white" style={{ background: ALERT }}>
-                    {faNum(f.count)}
-                  </span>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <p className="mt-2 px-1 text-[12px] font-bold text-emerald-700">این هفته خرابیِ بازی گزارش نشده.</p>
-          )}
-
-          {lines.every((l) => !crowdOf.get(l.id)) && (
-            <p className="mt-1.5 px-1 text-[12px] font-bold text-slate-500">در یک ساعت گذشته کسی شلوغی گزارش نکرده؛ اگر توی قطاری، اولین نفر باش.</p>
-          )}
-          <p className="mt-1.5 px-1 text-[11px] font-bold text-slate-500">روی هر ایستگاه بزن تا وضعیتش را ببینی.</p>
-        </>
-      )}
-      {reportButtons()}
     </div>
   );
 
   return (
     // نقشه تا پایین صفحه می‌رود و نوار ناوبری شیشه‌ای روی آن شناور است
     <main className="flex h-[100dvh] min-h-[32rem] flex-col">
-      <AppHeader hideBack title="نقشه مترو تهران" icon={MapPinned} eyebrow={EYEBROW[mode]}>
-        <GlassSegmented
-          label="نوع نقشه"
-          value={mode}
-          onValueChange={changeMode}
-          items={[
-            {
-              value: 'route',
-              label: (
-                <span className="inline-flex items-center gap-1 text-xs font-bold">
-                  <Route size={14} />
-                  مسیریابی
-                </span>
-              ),
-            },
-            {
-              value: 'status',
-              label: (
-                <span className="inline-flex items-center gap-1 text-xs font-bold">
-                  <TriangleAlert size={14} />
-                  شلوغی و خرابی
-                </span>
-              ),
-            },
-          ]}
-        />
-      </AppHeader>
+      <header className="glass-bar pt-safe z-30 shrink-0 border-b text-slate-950">
+        <h1 className="sr-only">نقشه مترو و BRT تهران</h1>
+        <div className="mx-auto max-w-md px-3 py-2">
+          <GlassSegmented
+            label="نوع نقشه"
+            value={mode}
+            onValueChange={changeMode}
+            items={[
+              {
+                value: 'status',
+                label: (
+                  <span className="inline-flex items-center gap-1 text-xs font-bold">
+                    <TriangleAlert size={14} />
+                    شلوغی و خرابی
+                  </span>
+                ),
+              },
+              {
+                value: 'route',
+                label: (
+                  <span className="inline-flex items-center gap-1 text-xs font-bold">
+                    <Route size={14} />
+                    مسیریابی
+                  </span>
+                ),
+              },
+            ]}
+          />
+        </div>
+      </header>
 
       <div className="map-stage relative isolate flex-1">
+        <NetworkLayers value={network} onChange={next => {
+          if (network === next) return;
+          setNetwork(next);
+          setDirection(0);
+          setSelected(null);
+          setMessage(null);
+          if (next === 'brt') request.current?.abort();
+          if (busOnly && mode === 'route' && ends.from && ends.to && !plan && planState === 'loading') loadRoute(ends.from,ends.to);
+        }} />
         {meta ? (
           <MetroLeaflet
             stations={stations}
@@ -681,8 +641,8 @@ export default function MetroMap() {
             focus={focus}
             onSelect={tapStation}
             onPoint={tapPoint}
-            walks={walks}
-            route={route}
+            walks={busOnly ? [] : walks}
+            route={busOnly ? null : route}
             marks={marks}
             dashed={dashed}
             alerts={alerts}
@@ -698,13 +658,28 @@ export default function MetroMap() {
           <button
             type="button"
             onClick={locate}
-            aria-label={mode === 'route' ? 'نزدیک‌ترین ایستگاه به من مبدأ شود' : 'نزدیک‌ترین ایستگاه به من'}
+            aria-label={mode === 'route' && !busOnly ? 'نزدیک‌ترین ایستگاه به من مبدأ شود' : 'نزدیک‌ترین ایستگاه به من'}
             className="flex h-12 w-12 items-center justify-center self-start rounded-full glass-frame glass-strong text-blue-700 active:scale-95"
           >
             {busy ? <Loader2 size={20} className="animate-spin" /> : <LocateFixed size={20} />}
           </button>
           {message && <p className="rounded-2xl glass-frame glass-strong px-3 py-2 text-center text-[12px] font-bold text-slate-600 shadow">{message}</p>}
-          {mode === 'route' ? routePanel : selected ? stationCard : statusPanel}
+          {selected ? stationCard : mode === 'status' ? null : busOnly ? (
+            <div className={card}>
+              <label className="block text-sm font-black text-slate-900" htmlFor="brt-direction">مسیر و جهت حرکت BRT</label>
+              <select id="brt-direction" className="glass-field mt-2 min-h-11 w-full rounded-xl px-2 text-sm" value={direction}
+                onChange={e => {
+                  const id = Number(e.target.value);
+                  setDirection(id);
+                  const bounds = brtPaths.filter(p => !id || p.direction === id).flatMap(p => p.points);
+                  move({bounds,padBottom:250});
+                }}>
+                <option value={0}>همهٔ مسیرها</option>
+                {brtRoutes.map(r => <option key={r.id} value={r.id}>خط {faNum(Number(r.lineId.slice(4)))} · {r.name}</option>)}
+              </select>
+              <p className="mt-2 text-xs text-slate-600">برای دیدن مسیر، جهت را انتخاب کن. زمان سفر فقط برای مترو محاسبه می‌شود.</p>
+            </div>
+          ) : routePanel}
         </div>
       </div>
     </main>
