@@ -13,6 +13,13 @@ export interface CommunityCircle {
   description: string;
   topics: string[];
   featured: boolean;
+  /** مکان روی نقشهٔ پردیس، به‌صورت [طول، عرض] */
+  coords: [number, number];
+  zoom: number;
+  landmark: string;
+  accent: string;
+  accentGlow: string;
+  iconName: 'compass' | 'book' | 'layers' | 'footprints';
 }
 
 export interface UrbanTool {
@@ -68,6 +75,12 @@ export const COMMUNITY_CIRCLES: CommunityCircle[] = [
       'هم‌فکری درباره طرح‌های استودیویی، کرکسیون همتایان، استاندارد شیت‌بندی و پیدا کردن هم‌گروهی برای آتلیه‌های طراحی و برنامه‌ریزی شهری.',
     topics: ['شیت‌بندی و گرافیک ارائه', 'هم‌تیمی پروژه آتلیه', 'نقد آلترناتیوهای مداخله'],
     featured: true,
+    coords: [51.3962, 35.7003],
+    zoom: 17.2,
+    landmark: 'دانشکده هنرهای زیبا',
+    accent: '#38bdf8',
+    accentGlow: 'rgba(56, 189, 248, 0.45)',
+    iconName: 'compass',
   },
   {
     id: 'notes-archive',
@@ -79,6 +92,12 @@ export const COMMUNITY_CIRCLES: CommunityCircle[] = [
       'گردآوری ساختاریافته جزوه‌های دروس پایه و تخصصی، خلاصه متون نظری شهرسازی، ضوابط طرح‌های شهری و منابع آزمون‌ها.',
     topics: ['نظریه‌های شهرسازی', 'ضوابط و طرح تفصیلی', 'خلاصه دروس و منابع'],
     featured: false,
+    coords: [51.3936, 35.7019],
+    zoom: 17.2,
+    landmark: 'کتابخانه مرکزی',
+    accent: '#a78bfa',
+    accentGlow: 'rgba(167, 139, 250, 0.45)',
+    iconName: 'book',
   },
   {
     id: 'gis-data',
@@ -90,6 +109,12 @@ export const COMMUNITY_CIRCLES: CommunityCircle[] = [
       'تبادل تجربه کار با لایه‌های مکانی، کارتوگرافی تحلیلی، اتوکد، QGIS، اسپیس سینتکس و مصورسازی داده‌های شهری.',
     topics: ['QGIS / ArcGIS', 'کارتوگرافی و لایه‌های پایه', 'Space Syntax و پایتون'],
     featured: false,
+    coords: [51.3955, 35.7040],
+    zoom: 17.2,
+    landmark: 'دانشکده فنی',
+    accent: '#34d399',
+    accentGlow: 'rgba(52, 211, 153, 0.45)',
+    iconName: 'layers',
   },
   {
     id: 'field-walks',
@@ -101,6 +126,12 @@ export const COMMUNITY_CIRCLES: CommunityCircle[] = [
       'برداشت میدانی و خوانش جمعی بافت تاریخی، فضاهای عمومی، محورهای پیاده و پروژه‌های بازآفرینی شهری در محله‌های تهران.',
     topics: ['خوانش بافت تاریخی', 'ارزیابی فضای عمومی', 'عکاسی و اسکیس شهری'],
     featured: true,
+    coords: [51.3982, 35.7022],
+    zoom: 17.2,
+    landmark: 'خیابان ۱۶ آذر',
+    accent: '#fbbf24',
+    accentGlow: 'rgba(251, 191, 36, 0.45)',
+    iconName: 'footprints',
   },
 ];
 
@@ -221,3 +252,18 @@ export function validateMembershipForm(input: {
     errors,
   };
 }
+
+/** نمای کلی پردیس دانشگاه تهران (مختصات تقریبی) */
+export const CAMPUS_OVERVIEW: { center: [number, number]; zoom: number } = {
+  center: [51.3955, 35.7022],
+  zoom: 15.6,
+};
+
+/** حدود تقریبی پردیس، حلقهٔ بسته از [طول، عرض] */
+export const UT_CAMPUS_POLYGON: [number, number][] = [
+  [51.3918, 35.7048],
+  [51.3994, 35.7048],
+  [51.3994, 35.6996],
+  [51.3918, 35.6996],
+  [51.3918, 35.7048],
+];
