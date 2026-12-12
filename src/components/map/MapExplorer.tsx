@@ -13,7 +13,7 @@ import { GlassSelect } from '@/components/glass';
 const LeafletMap = dynamic(() => import('./LeafletMap'), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full w-full animate-pulse items-center justify-center bg-slate-100 text-sm font-medium text-slate-500">
+    <div className="flex h-full w-full animate-pulse items-center justify-center glass-screen text-sm font-medium text-slate-500">
       در حال بارگذاری نقشه...
     </div>
   ),
@@ -87,12 +87,12 @@ export default function MapExplorer({ points, categories, now, limit }: {
         <LeafletMap exact={exact} approx={withStations ? approx : []} />
 
         {filtered.length === 0 && (
-          <p className="absolute inset-x-6 top-24 z-[500] rounded-2xl glass-frame p-3 text-center text-sm font-bold text-slate-700">
+          <p className="absolute inset-x-6 top-24 z-[500] rounded-2xl glass-frame glass-strong p-3 text-center text-sm font-bold text-slate-700">
             برای این فیلتر گزارشی پیدا نشد.
           </p>
         )}
 
-        <div className="pointer-events-none absolute top-3 right-3 z-[500] space-y-1 rounded-2xl glass-frame px-2.5 py-2 text-[11px] font-bold text-slate-700">
+        <div className="pointer-events-none absolute top-3 right-3 z-[500] space-y-1 rounded-2xl glass-frame glass-strong px-2.5 py-2 text-[11px] font-bold text-slate-700">
           <p className="flex gap-2">
             {LEGEND.map(([key, label]) => (
               <span key={key} className="flex items-center gap-1">

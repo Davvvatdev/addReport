@@ -25,7 +25,7 @@ function LineChip({ line, active, onClick, sub }: { line: MetaLine; active?: boo
       onClick={onClick}
       aria-pressed={active}
       className={`flex min-h-12 items-center justify-center gap-2 rounded-2xl px-2 text-[13px] font-black text-slate-800 transition active:scale-[0.97] ${
-        active ? 'bg-blue-100 ring-2 ring-blue-400/60' : 'bg-slate-100/80'
+        active ? 'bg-blue-100 ring-2 ring-blue-400/60' : 'glass-control'
       }`}
     >
       <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: line.color ?? '#3b82f6' }} />
@@ -112,7 +112,7 @@ export default function LinePicker({
           type="button"
           onClick={locate}
           disabled={locating}
-          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-blue-600/10 text-[13px] font-black text-blue-700 transition active:scale-[0.98] disabled:opacity-60"
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl glass-control bg-blue-600/10 text-[13px] font-black text-blue-700 transition active:scale-[0.98] disabled:opacity-60"
         >
           {locating ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <LocateFixed size={16} aria-hidden />}
           {locating ? 'در حال پیدا کردن…' : 'خط‌های نزدیک من'}

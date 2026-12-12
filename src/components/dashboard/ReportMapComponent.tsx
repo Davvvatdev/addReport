@@ -46,10 +46,10 @@ export default function MapComponent({ reports }: { reports: MapReport[] }) {
   }, {});
 
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm">
+    <div className="relative h-full w-full overflow-hidden rounded-3xl glass-frame">
       <div className="absolute left-3 right-3 top-3 z-[450] flex gap-2 overflow-x-auto scrollbar-none pb-1">
         {Object.entries(grouped).slice(0, 5).map(([name, count]) => (
-          <span key={name} className="shrink-0 rounded-full bg-white/95 backdrop-blur-md px-3 py-1.5 text-xs font-black text-slate-800 shadow-md border border-slate-200/50">
+          <span key={name} className="shrink-0 rounded-full glass-frame glass-strong px-3 py-1.5 text-xs font-black text-slate-800 shadow-md border border-slate-200/50">
             {name.replace(/[\p{Extended_Pictographic}️]/gu, '').trim()} · {count.toLocaleString('fa-IR')}
           </span>
         ))}

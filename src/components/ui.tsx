@@ -41,8 +41,8 @@ export function AppHeader({
   }`;
   return (
     <header
-      className={`sticky top-0 z-30 border-b pt-safe backdrop-blur-xl ${
-        dark ? 'border-[#1e293b] bg-[#020617]/95 text-white' : 'glass-bar text-slate-950'
+      className={`sticky top-0 z-30 border-b pt-safe ${
+        dark ? 'glass-bar glass-bar-night text-white' : 'glass-bar text-slate-950'
       }`}
     >
       <div className={`mx-auto flex h-16 w-full ${width} items-center gap-2.5 px-4`}>
@@ -91,7 +91,7 @@ export function Surface({
   className?: string;
   as?: 'section' | 'div' | 'article' | 'li';
 }) {
-  return <Tag className={`rounded-2xl border border-slate-200 glass-frame shadow-sm shadow-slate-200/40 ${className}`}>{children}</Tag>;
+  return <Tag className={`glass-frame rounded-[22px] ${className}`}>{children}</Tag>;
 }
 
 type NoticeTone = 'info' | 'warning' | 'danger' | 'success' | 'neutral';

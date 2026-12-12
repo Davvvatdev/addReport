@@ -123,7 +123,7 @@ export default async function PublicList({ searchParams }: { searchParams: Promi
                   {sensitiveGroups
                     .sort((a, b) => b._count._all - a._count._all)
                     .map((g) => (
-                      <li key={g.stationId ?? 'none'} className="rounded-full bg-slate-100 px-2.5 py-1 text-[12px] text-slate-700">
+                      <li key={g.stationId ?? 'none'} className="rounded-full glass-inset px-2.5 py-1 text-[12px] text-slate-700">
                         {g.stationId ? stationName.get(g.stationId) : 'نامشخص'} {toFa(g._count._all)}
                       </li>
                     ))}
@@ -152,7 +152,7 @@ export default async function PublicList({ searchParams }: { searchParams: Promi
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={`/api/reports/${r.id}/photo`} alt="عکس پیوست گزارش" loading="lazy" className="max-h-48 w-full rounded-2xl object-cover" />
               )}
-              {r.statusNote && <p className="rounded-xl bg-slate-100/70 p-2.5 text-[12px] leading-6 text-slate-700"><b>پاسخ:</b> {r.statusNote}</p>}
+              {r.statusNote && <p className="rounded-xl glass-inset p-2.5 text-[12px] leading-6 text-slate-700"><b>پاسخ:</b> {r.statusNote}</p>}
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] text-slate-400">
                   شدت {severityLabel(r.severity)}

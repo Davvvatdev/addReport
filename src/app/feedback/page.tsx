@@ -75,14 +75,16 @@ export default function FeedbackPage() {
   if (isSuccess) {
     return (
       <div className="app-bg flex min-h-screen flex-col items-center justify-center p-6 text-center">
-        <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
-          <CheckCircle size={48} />
-        </div>
-        <h1 className="mb-2 text-2xl font-black text-slate-950">از بازخورد شما سپاسگزاریم</h1>
-        <p className="mb-8 text-slate-600">نمره SUS شما: <span className="font-black text-blue-700">{toFa(calculateSUS())}</span> از {toFa(100)}</p>
-        <GlassLink href="/" tone="primary" size="touch" block className="max-w-sm">
-          بازگشت به صفحه اصلی
-        </GlassLink>
+        <Surface className="flex w-full max-w-md flex-col items-center p-6">
+          <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+            <CheckCircle size={48} />
+          </div>
+          <h1 className="mb-2 text-2xl font-black text-slate-950">از بازخورد شما سپاسگزاریم</h1>
+          <p className="mb-8 text-slate-600">نمره SUS شما: <span className="font-black text-blue-700">{toFa(calculateSUS())}</span> از {toFa(100)}</p>
+          <GlassLink href="/" tone="primary" size="touch" block className="max-w-sm">
+            بازگشت به صفحه اصلی
+          </GlassLink>
+        </Surface>
       </div>
     );
   }
@@ -108,15 +110,16 @@ export default function FeedbackPage() {
                 {[1, 2, 3, 4, 5].map(val => (
                   <button
                     key={val}
+                    aria-pressed={scores[qIndex] === val}
                     onClick={() => {
                       const newScores = [...scores];
                       newScores[qIndex] = val;
                       setScores(newScores);
                     }}
-                    className={`min-h-11 flex-1 rounded-lg border font-extrabold transition-colors ${
+                    className={`min-h-11 flex-1 rounded-xl border font-extrabold transition-colors ${
                       scores[qIndex] === val 
-                        ? 'border-blue-600 bg-blue-600 text-white' 
-                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                        ? 'glass-action border-blue-600 bg-blue-600 text-white'
+                        : 'glass-control border-transparent text-slate-700 hover:bg-slate-100'
                     }`}
                   >
                     {toFa(val)}
@@ -131,15 +134,15 @@ export default function FeedbackPage() {
             <textarea 
               value={freeComment}
               onChange={e => setFreeComment(e.target.value)}
-              className="min-h-[100px] w-full resize-none rounded-2xl border border-slate-200 bg-slate-50 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="min-h-[100px] w-full resize-none rounded-2xl glass-field p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               placeholder="اگر نکته‌ای درباره طراحی یا کارکرد سامانه دارید..."
             ></textarea>
           </Surface>
         </div>
       </main>
 
-      <div className="fixed bottom-0 left-0 right-0 border-t border-slate-200 bg-white p-4">
-        <GlassButton onClick={handleSubmit} loading={isSubmitting} tone="primary" size="xl" block>
+      <div className="glass-bar glass-strong fixed inset-x-0 bottom-0 z-20 flex justify-center border-t p-4 pb-safe">
+        <GlassButton onClick={handleSubmit} loading={isSubmitting} tone="primary" size="xl" block className="max-w-[26rem]">
           {isSubmitting ? 'در حال ارسال...' : 'ثبت بازخورد'}
         </GlassButton>
       </div>

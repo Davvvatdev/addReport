@@ -82,7 +82,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   );
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-100">
+    <div className="app-bg flex min-h-screen flex-col">
       <AppHeader wide
         title="مدیریت گزارش‌ها"
         eyebrow="صف رسیدگی، ارجاع و پاسخ"
@@ -159,7 +159,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                     {r.direction && ` · به سمت ${r.direction}`} · {CONTEXT[r.vehicleContext] ?? r.vehicleContext}
                   </p>
                   {r.impact && <p className="text-xs text-slate-600">اثر بر سفر: {IMPACTS[r.impact as Impact] ?? r.impact}</p>}
-                  {r.description && <p className="rounded-xl bg-slate-50 p-3 text-xs leading-6 text-slate-700">{r.description}</p>}
+                  {r.description && <p className="rounded-xl glass-inset p-3 text-xs leading-6 text-slate-700">{r.description}</p>}
                   {r.assignedUnit && <p className="text-xs font-bold text-sky-800">ارجاع به: {UNITS[r.assignedUnit as Unit] ?? r.assignedUnit}</p>}
                   {r.statusNote && <p className="text-xs text-slate-500">آخرین پاسخ: {r.statusNote}</p>}
                   <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
@@ -191,7 +191,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 function Filter({ name, value, placeholder, options }: { name: string; value?: string; placeholder?: string; options: string[][] }) {
   return (
     <select id={`f-${name}`} name={name} defaultValue={value ?? ''} aria-label={placeholder ?? name}
-      className="min-h-11 rounded-xl border border-slate-200 bg-white px-2 text-xs font-bold text-slate-700">
+      className="min-h-11 rounded-xl glass-field px-2 text-xs font-bold text-slate-700">
       {placeholder && <option value="">{placeholder}</option>}
       {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
     </select>

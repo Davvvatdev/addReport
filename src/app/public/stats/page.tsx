@@ -102,12 +102,12 @@ export default async function StatsPage() {
                 {topStations.map((s, index) => {
                   const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${toFa(index + 1)}.`;
                   return (
-                    <li key={s.stationId ?? 'none'} className="flex items-center justify-between rounded-xl bg-slate-50/80 px-3 py-2.5 border border-slate-100">
+                    <li key={s.stationId ?? 'none'} className="flex items-center justify-between rounded-xl glass-inset px-3 py-2.5 border border-slate-100">
                       <span className="font-extrabold text-slate-800 text-xs flex items-center gap-2">
                         <span className="text-sm">{medal}</span>
                         <span>{s.stationId ? stationNames.get(s.stationId) : 'نامشخص'}</span>
                       </span>
-                      <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-black text-slate-700 shadow-xs border border-slate-200/50">
+                      <span className="rounded-full glass-control px-2.5 py-0.5 text-xs font-black text-slate-700 shadow-xs border border-slate-200/50">
                         {toFa(s._count._all)} گزارش
                       </span>
                     </li>

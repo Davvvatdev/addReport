@@ -18,7 +18,7 @@ export function StatusForm({ reportId, status, assignedUnit }: { reportId: strin
         value={next}
         onChange={(e) => setNext(e.target.value as Status)}
         aria-label="وضعیت جدید"
-        className="min-h-10 rounded-xl border border-slate-200 bg-white px-2 text-xs font-bold"
+        className="min-h-10 rounded-xl glass-field px-2 text-xs font-bold"
       >
         {STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
       </select>
@@ -27,7 +27,7 @@ export function StatusForm({ reportId, status, assignedUnit }: { reportId: strin
         name="assignedUnit"
         defaultValue={assignedUnit ?? ''}
         aria-label="واحد مسئول"
-        className="min-h-10 rounded-xl border border-slate-200 bg-white px-2 text-xs"
+        className="min-h-10 rounded-xl glass-field px-2 text-xs"
       >
         <option value="">واحد مسئول…</option>
         {Object.entries(UNITS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -38,7 +38,7 @@ export function StatusForm({ reportId, status, assignedUnit }: { reportId: strin
         rows={2}
         maxLength={500}
         placeholder={next === 'rejected' ? 'دلیل رد (الزامی)' : 'پاسخ به شهروند (اختیاری)'}
-        className="rounded-xl border border-slate-200 bg-white p-2 text-xs"
+        className="rounded-xl glass-field p-2 text-xs"
       />
       {state?.error && <p className="text-xs font-bold text-rose-700">{state.error}</p>}
       {state?.ok && <p className="text-xs font-bold text-emerald-700">ذخیره شد.</p>}

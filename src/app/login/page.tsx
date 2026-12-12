@@ -15,7 +15,7 @@ export default function LoginPage() {
       <AppHeader title="ورود به حساب کاربری" eyebrow="باشگاه شهروندی دیده‌بان" icon={LogIn} />
 
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-5 px-4 pt-4 pb-24">
-        <form action={formAction} className="flex flex-col gap-4 rounded-2xl border border-slate-200 glass-frame p-5 shadow-sm">
+        <form action={formAction} className="flex flex-col gap-4 glass-frame rounded-[22px] p-5">
           <div>
             <label htmlFor="username" className="mb-1.5 block text-xs font-bold text-slate-700">
               نام کاربری
@@ -27,7 +27,7 @@ export default function LoginPage() {
               autoComplete="username"
               required
               dir="ltr"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-bold text-slate-900 focus:border-blue-500 focus:outline-none"
+              className="glass-field w-full rounded-xl px-3 py-2.5 text-sm font-bold text-slate-900 focus:border-blue-500 focus:outline-none"
             />
           </div>
 
@@ -42,7 +42,7 @@ export default function LoginPage() {
               autoComplete="current-password"
               required
               dir="ltr"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-bold text-slate-900 focus:border-blue-500 focus:outline-none"
+              className="glass-field w-full rounded-xl px-3 py-2.5 text-sm font-bold text-slate-900 focus:border-blue-500 focus:outline-none"
             />
           </div>
 

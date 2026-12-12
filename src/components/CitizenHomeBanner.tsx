@@ -58,7 +58,7 @@ export default function CitizenHomeBanner() {
 
       <Link
         href="/profile"
-        className="pressable flex shrink-0 items-center gap-0.5 rounded-xl bg-slate-100 px-2.5 py-1.5 text-xs font-black text-slate-800 hover:bg-slate-200"
+        className="pressable flex shrink-0 items-center gap-0.5 rounded-xl glass-control px-2.5 py-1.5 text-xs font-black text-slate-800 hover:bg-slate-200"
       >
         کارنامه
         <ChevronLeft size={14} aria-hidden />

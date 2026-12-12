@@ -29,7 +29,8 @@ export default function StatsChart({ data }: { data: { name: string; count: numb
             contentStyle={{
               borderRadius: '16px',
               border: '1px solid var(--border)',
-              background: 'var(--surface)',
+              background: 'var(--panel-raised)',
+              backdropFilter: 'blur(16px)',
               color: 'var(--foreground)',
               boxShadow: '0 10px 25px -5px rgb(0 0 0 / 0.25)',
               fontFamily: 'var(--font-vazirmatn)',

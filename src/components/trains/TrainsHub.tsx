@@ -11,7 +11,7 @@ import type { MetaLine, MetaStation } from '@/lib/types';
 import { GlassSegmented } from '@/components/glass';
 import { Section } from '@/components/ui';
 import NextTrains, { useNextTrains } from './NextTrains';
-import RoutePlanner from './RoutePlanner';
+import RoutePlanner, { type Walk } from './RoutePlanner';
 import StationChooser, { metroStations } from './StationChooser';
 
 /** جدول کامل یک روز برای یک جهت؛ قطارهای رفته کم‌رنگ، بعدی پررنگ */
@@ -53,7 +53,7 @@ function FullTimetable({ stationId }: { stationId: string }) {
               onClick={() => setDir(d.routeId)}
               aria-pressed={d.routeId === current?.routeId}
               className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-[12px] font-black transition ${
-                d.routeId === current?.routeId ? 'bg-blue-100 text-blue-800 ring-1 ring-blue-300' : 'bg-slate-100/80 text-slate-600'
+                d.routeId === current?.routeId ? 'bg-blue-100 text-blue-800 ring-1 ring-blue-300' : 'glass-control text-slate-600'
               }`}
             >
               <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: d.lineColor ?? '#3b82f6' }} />
@@ -105,6 +105,11 @@ function FullTimetable({ stationId }: { stationId: string }) {
 
 type Tab = 'station' | 'route';
 
+function walkingLeg(raw: string | null) {
+  const walkMin = Number(raw);
+  return Number.isInteger(walkMin) && walkMin > 0 && walkMin <= 1440 ? { walkMin } : undefined;
+}
+
 export default function TrainsHub() {
   const router = useRouter();
   const params = useSearchParams();
@@ -112,7 +117,7 @@ export default function TrainsHub() {
   const [stationId, setStationId] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [tab, setTab] = useState<Tab>('station');
-  const [routeEnds, setRouteEnds] = useState<{ from: string | null; to: string | null } | null>(null);
+  const [routeEnds, setRouteEnds] = useState<{ from: string | null; to: string | null; walk: Walk } | null>(null);
   const [openMap, setOpenMap] = useState(false);
 
   useEffect(() => {
@@ -126,7 +131,11 @@ export default function TrainsHub() {
       if (wantRoute) {
         setTab('route');
         setOpenMap(params.get('map') === '1');
-        setRouteEnds({ from: params.get('from') ?? initial, to: params.get('to') });
+        setRouteEnds({
+          from: params.get('from') ?? initial,
+          to: params.get('to'),
+          walk: { from: walkingLeg(params.get('walkFrom')), to: walkingLeg(params.get('walkTo')) },
+        });
       }
     });
     const c = cachedMeta();
@@ -144,8 +153,8 @@ export default function TrainsHub() {
   }
 
   // مبدأ/مقصد مسیریابی بین عوض‌شدن تب‌ها بماند
-  const onRouteChange = useCallback((from: string | null, to: string | null) => {
-    setRouteEnds({ from, to });
+  const onRouteChange = useCallback((from: string | null, to: string | null, walk: Walk) => {
+    setRouteEnds({ from, to, walk });
     // نقشه فقط بار اول از لینک باز می‌شود، نه با هر بار عوض‌کردن تب
     setOpenMap(false);
   }, []);
@@ -174,10 +183,12 @@ export default function TrainsHub() {
       <div className="flex flex-col gap-5">
         {tabs}
         <RoutePlanner
+          key={params.toString()}
           stations={metroStations(meta.stations)}
           lines={meta.lines}
           initialOrigin={routeEnds?.from ?? stationId}
           initialDest={routeEnds?.to ?? null}
+          initialWalk={routeEnds?.walk}
           onChange={onRouteChange}
           openMap={openMap}
         />
@@ -200,7 +211,7 @@ export default function TrainsHub() {
   return (
     <div className="flex flex-col gap-6">
       {tabs}
-      <div className="flex items-center gap-3">
+      <div className="glass-frame flex items-center gap-3 rounded-[22px] p-3.5">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600/10 text-blue-600">
           <MapPin size={19} />
         </span>
@@ -211,7 +222,7 @@ export default function TrainsHub() {
         <button
           type="button"
           onClick={() => setChoosing(true)}
-          className="shrink-0 rounded-full bg-slate-100/80 px-3 py-2 text-[12px] font-black text-slate-700 active:scale-95"
+          className="shrink-0 rounded-full glass-control px-3 py-2 text-[12px] font-black text-slate-700 active:scale-95"
         >
           عوض کن
         </button>

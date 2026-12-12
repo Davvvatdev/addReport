@@ -29,14 +29,14 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   '1': Clock, '2': Cog, '3': Construction, '4': ShieldAlert, '5': Megaphone, '6': CreditCard, '7': Pencil,
 };
 
-const CATEGORY_STYLES: Record<string, { bg: string; border: string; edge: string; iconBg: string; iconColor: string }> = {
-  '1': { bg: 'bg-amber-50/80', border: 'border-amber-200', edge: '[--edge:#fcd34d]', iconBg: 'bg-amber-100', iconColor: 'text-amber-700' },
-  '2': { bg: 'bg-blue-50/80', border: 'border-blue-200', edge: '[--edge:#93c5fd]', iconBg: 'bg-blue-100', iconColor: 'text-blue-700' },
-  '3': { bg: 'bg-emerald-50/80', border: 'border-emerald-200', edge: '[--edge:#6ee7b7]', iconBg: 'bg-emerald-100', iconColor: 'text-emerald-700' },
-  '4': { bg: 'bg-rose-50/80', border: 'border-rose-200', edge: '[--edge:#fda4af]', iconBg: 'bg-rose-100', iconColor: 'text-rose-700' },
-  '5': { bg: 'bg-sky-50/80', border: 'border-sky-200', edge: '[--edge:#7dd3fc]', iconBg: 'bg-sky-100', iconColor: 'text-sky-700' },
-  '6': { bg: 'bg-teal-50/80', border: 'border-teal-200', edge: '[--edge:#5eead4]', iconBg: 'bg-teal-100', iconColor: 'text-teal-700' },
-  '7': { bg: 'bg-slate-50', border: 'border-slate-200', edge: '[--edge:#cbd5e1]', iconBg: 'bg-slate-200', iconColor: 'text-slate-700' },
+const CATEGORY_STYLES: Record<string, { iconBg: string; iconColor: string }> = {
+  '1': { iconBg: 'bg-amber-100', iconColor: 'text-amber-700' },
+  '2': { iconBg: 'bg-blue-100', iconColor: 'text-blue-700' },
+  '3': { iconBg: 'bg-emerald-100', iconColor: 'text-emerald-700' },
+  '4': { iconBg: 'bg-rose-100', iconColor: 'text-rose-700' },
+  '5': { iconBg: 'bg-sky-100', iconColor: 'text-sky-700' },
+  '6': { iconBg: 'bg-teal-100', iconColor: 'text-teal-700' },
+  '7': { iconBg: 'bg-slate-200', iconColor: 'text-slate-700' },
 };
 const MODES: { id: Mode; label: string; icon: LucideIcon }[] = [
   { id: 'metro', label: 'مترو', icon: Train },
@@ -48,10 +48,10 @@ const CONTEXTS: { id: VehicleContext; label: string }[] = [
   { id: 'transfer_point', label: 'نقطه تبادل' },
 ];
 const SEVERITIES: { id: Severity; label: string; activeCls: string; inactiveCls: string }[] = [
-  { id: 'low', label: 'کم', activeCls: 'border-emerald-500 bg-emerald-500 text-white font-black [--edge:#047857]', inactiveCls: 'border-emerald-200 bg-white text-emerald-800 font-bold [--edge:#6ee7b7]' },
-  { id: 'medium', label: 'متوسط', activeCls: 'border-amber-500 bg-amber-500 text-white font-black [--edge:#b45309]', inactiveCls: 'border-amber-200 bg-white text-amber-800 font-bold [--edge:#fcd34d]' },
-  { id: 'high', label: 'زیاد', activeCls: 'border-rose-500 bg-rose-500 text-white font-black [--edge:#be123c]', inactiveCls: 'border-rose-200 bg-white text-rose-800 font-bold [--edge:#fda4af]' },
-  { id: 'critical', label: 'بحرانی', activeCls: 'border-[#991b1b] bg-[#991b1b] text-white font-black [--edge:#450a0a]', inactiveCls: 'border-red-300 bg-white text-red-900 font-bold [--edge:#fca5a5]' },
+  { id: 'low', label: 'کم', activeCls: 'border-emerald-500 bg-[#047857] text-white font-black', inactiveCls: 'border-emerald-200 glass-control text-emerald-800 font-bold' },
+  { id: 'medium', label: 'متوسط', activeCls: 'border-amber-500 bg-[#92400e] text-white font-black', inactiveCls: 'border-amber-200 glass-control text-amber-800 font-bold' },
+  { id: 'high', label: 'زیاد', activeCls: 'border-rose-500 bg-[#be123c] text-white font-black', inactiveCls: 'border-rose-200 glass-control text-rose-800 font-bold' },
+  { id: 'critical', label: 'بحرانی', activeCls: 'border-[#991b1b] bg-[#991b1b] text-white font-black', inactiveCls: 'border-red-300 glass-control text-red-900 font-bold' },
 ];
 const WHEN: { id: string; label: string; minutes: number }[] = [
   { id: 'now', label: 'همین الان', minutes: 0 },
@@ -104,6 +104,10 @@ const QUICK_ISSUE_IDS: Record<Mode, { id: string; label: string }[]> = {
 };
 
 const clean = (title: string) => title.replace(/[\p{Extended_Pictographic}️]/gu, '').trim();
+
+function elapsedSecondsSince(start: number) {
+  return Math.max(1, Math.round((Date.now() - start) / 1000));
+}
 
 interface Done {
   code: string;
@@ -158,7 +162,7 @@ export default function ReportWizard({
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<Done | null>(null);
   const [recentStationIds, setRecentStationIds] = useState<string[]>([]);
-  const startedAtRef = useRef<number>(Date.now());
+  const startedAtRef = useRef(0);
   const fileRef = useRef<HTMLInputElement>(null);
   const deepLinkApplied = useRef(false);
 
@@ -177,6 +181,11 @@ export default function ReportWizard({
     /* eslint-enable react-hooks/set-state-in-effect */
     loadMeta().then((m) => (m ? setMeta(m) : !cached && setMetaFailed(true)));
   }, []);
+
+  // با عوض شدن مرحله، ابتدای کارت‌ها پشت سربرگ چسبان نماند.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [step, categoryId]);
 
   // تشخیص خودکار موقعیت — اگر اجازه ندهد یا در دسترس نباشد، انتخاب دستی کار می‌کند
   useEffect(() => {
@@ -428,7 +437,7 @@ export default function ReportWizard({
       reports: localReports,
     });
 
-    const elapsedSec = Math.max(1, Math.round((Date.now() - startedAtRef.current) / 1000));
+    const elapsedSec = elapsedSecondsSince(startedAtRef.current);
     setDone({
       code: trackingCode(uuid),
       result,
@@ -483,7 +492,7 @@ export default function ReportWizard({
   /* ───────────── تأیید گزارش موجود به‌جای ثبت تکراری ───────────── */
   if (step === 3 && similarState === 'confirmed' && similar) {
     return (
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 p-5 pt-10 text-center">
+      <div className="glass-frame mx-auto mt-6 flex w-[calc(100%-2rem)] max-w-md flex-col gap-5 rounded-3xl p-5 text-center">
         <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-blue-100 text-blue-700">
           <Check size={44} strokeWidth={3} />
         </div>
@@ -507,7 +516,7 @@ export default function ReportWizard({
   if (step === 4 && done) {
     const { result } = done;
     return (
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 p-5 pt-10 text-center">
+      <div className="glass-frame mx-auto mt-6 flex w-[calc(100%-2rem)] max-w-md flex-col gap-5 rounded-3xl p-5 text-center">
         <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 shadow-lg shadow-emerald-700/10">
           <Check size={44} strokeWidth={3} />
         </div>
@@ -533,7 +542,7 @@ export default function ReportWizard({
           <p className="mt-1 text-xs text-slate-400">این کد را نگه دارید؛ در «پروفایل ← گزارش‌های من» هم هست.</p>
         </div>
 
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-right text-xs text-slate-600">
+        <div className="flex items-center justify-between gap-3 rounded-2xl glass-frame px-4 py-3 text-right text-xs text-slate-600">
           <span className="font-bold text-slate-800">گزارش بدون هویت در داده باز دیده‌بان منتشر شد.</span>
           <Link href="/public/stats" className="shrink-0 font-black text-blue-700 underline underline-offset-4">
             آمار عمومی
@@ -622,7 +631,7 @@ export default function ReportWizard({
                       ? 'text-blue-700'
                       : completed
                         ? 'text-slate-700 active:bg-slate-100'
-                        : 'text-slate-300'
+                        : 'text-slate-500'
                   }`}
                 >
                   <span className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] ${
@@ -630,7 +639,7 @@ export default function ReportWizard({
                       ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/30'
                       : completed
                         ? 'border border-blue-200 bg-blue-50 text-blue-700'
-                        : 'border border-slate-200 bg-slate-50 text-slate-400'
+                        : 'border border-slate-200 bg-slate-50 text-slate-500'
                   }`}>
                     {completed ? <Check size={13} strokeWidth={3} aria-hidden /> : toFa(item.id)}
                   </span>
@@ -719,8 +728,8 @@ export default function ReportWizard({
                         title={l.name}
                         onClick={() => { setLineId(active ? null : l.id); setStationId(null); setDirection(null); }}
                         aria-pressed={active}
-                        className={`pressable flex min-h-12 w-full items-center gap-3 px-3 text-right text-xs font-bold transition ${
-                          active ? 'bg-blue-50 text-blue-800 [--edge:#1e40af]' : 'bg-white text-slate-800 [--edge:#cbd5e1] hover:bg-slate-50'
+                        className={`flex min-h-12 w-full items-center gap-3 px-3 text-right text-xs font-bold transition ${
+                          active ? 'bg-blue-50 text-blue-800' : 'text-slate-800 hover:bg-slate-50/60'
                         }`}
                       >
                         <span className="h-3 w-3 shrink-0 rounded-full shadow-sm ring-2 ring-white" style={{ background: l.color ?? '#94a3b8' }} />
@@ -739,7 +748,7 @@ export default function ReportWizard({
                     );
                   })}
                 </div>
-                <div className={`border-t p-3 ${lineId ? 'border-blue-100 bg-blue-50/60' : 'border-slate-100 bg-slate-50'}`}>
+                <div className={`border-t p-3 ${lineId ? 'border-blue-100 bg-blue-50/60' : 'border-slate-100 glass-inset'}`}>
                   <div className="mb-2 flex items-center justify-between gap-3">
                     <p className="truncate text-xs font-black text-slate-700">
                       {line ? `ایستگاه ${line.name.split(/\s+/).slice(0, 2).join(' ')}` : 'ایستگاه را پیدا کنید'}
@@ -761,7 +770,7 @@ export default function ReportWizard({
                       onChange={(e) => setQuery(e.target.value)}
                       onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'center', behavior: 'smooth' })}
                       placeholder="جستجوی ایستگاه…"
-                      className="min-h-12 w-full rounded-xl border border-slate-200 bg-white pr-10 pl-3 text-base outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                      className="min-h-12 w-full rounded-xl glass-field pr-10 pl-3 text-base outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
                     />
                   </label>
                   <ul className="mt-2 max-h-[min(13rem,38vh)] divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200 glass-frame">
@@ -817,7 +826,7 @@ export default function ReportWizard({
                     key={t}
                     onClick={() => setDirection(direction === t ? null : t)}
                     aria-pressed={direction === t}
-                    className={`pressable min-h-12 rounded-xl border px-2 text-sm font-bold ${direction === t ? 'border-blue-600 bg-blue-600 text-white [--edge:#1e40af]' : 'border-slate-200 bg-white text-slate-700 [--edge:#cbd5e1]'}`}
+                    className={`pressable min-h-12 rounded-xl border px-2 text-sm font-bold ${direction === t ? 'border-blue-600 bg-blue-600 text-white' : 'border-transparent glass-control text-slate-700'}`}
                   >
                     به سمت {t}
                   </button>
@@ -850,7 +859,7 @@ export default function ReportWizard({
 
       {/* ───────────── مرحله ۲: مشکل ───────────── */}
       {step === 2 && (
-        <div className="flex flex-1 flex-col gap-4 p-4">
+        <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 p-4">
           {!category ? (
             <>
               <section className="space-y-2">
@@ -881,7 +890,7 @@ export default function ReportWizard({
               <div className="grid grid-cols-2 gap-3">
               {categories.map((c) => {
                 const Icon = CATEGORY_ICONS[c.id] ?? Pencil;
-                const style = CATEGORY_STYLES[c.id] ?? { bg: 'bg-white', border: 'border-slate-200', edge: '[--edge:#cbd5e1]', iconBg: 'bg-blue-50', iconColor: 'text-blue-600' };
+                const style = CATEGORY_STYLES[c.id] ?? { iconBg: 'bg-blue-50', iconColor: 'text-blue-600' };
                 return (
                   <button
                     key={c.id}
@@ -890,7 +899,7 @@ export default function ReportWizard({
                       // «سایر» فقط یک زیرمسئله دارد؛ مستقیم به جزئیات می‌رویم
                       if (c.subcategories.length === 1) { setSubcategoryId(c.subcategories[0].id); setStep(3); }
                     }}
-                    className={`pressable flex min-h-36 flex-col items-center justify-center gap-3 rounded-3xl border p-4 text-center font-black ${style.bg} ${style.border} ${style.edge}`}
+                    className={`pressable flex min-h-36 flex-col items-center justify-center gap-3 glass-frame rounded-3xl p-4 text-center font-black`}
                   >
                     <span className={`flex h-14 w-14 items-center justify-center rounded-2xl shadow-sm ${style.iconBg} ${style.iconColor}`}>
                       <Icon size={28} strokeWidth={2.3} />
@@ -908,7 +917,7 @@ export default function ReportWizard({
                   <button
                     onClick={() => { setSubcategoryId(s.id); setStep(3); }}
                     className={`pressable flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-right font-bold ${
-                      s.isOther ? 'border-dashed border-blue-300 bg-blue-50/60 text-blue-800' : 'border-slate-200 bg-white'
+                      s.isOther ? 'border-dashed border-blue-300 bg-blue-50/60 text-blue-800' : 'border-transparent glass-control'
                     }`}
                   >
                     {s.isOther && <Pencil size={18} className="shrink-0" />}
@@ -935,7 +944,7 @@ export default function ReportWizard({
           </div>
 
           {similar && !similarDismissed && !subcategory.isSensitive && (
-            <section className="space-y-3 rounded-2xl border-2 border-blue-200 bg-blue-50/70 p-4">
+            <section className="glass-frame space-y-3 rounded-[22px] p-4">
               <p className="text-sm font-black leading-7 text-blue-900">
                 این مشکل اخیراً در همین ایستگاه گزارش شده است
                 {similar.count > 1 ? ` (${toFa(similar.count)} گزارش باز)` : ''}.
@@ -991,7 +1000,7 @@ export default function ReportWizard({
                 <button
                   onClick={() => fileRef.current?.click()}
                   disabled={photoBusy}
-                  className="pressable flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-white font-bold text-slate-700"
+                  className="pressable flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-300 glass-control font-bold text-slate-700"
                 >
                   {photoBusy ? <Loader2 size={20} className="animate-spin" /> : <Camera size={20} />}
                   افزودن عکس <span className="text-xs text-slate-400">(اختیاری — لطفاً از افراد عکس نگیرید)</span>
@@ -1089,7 +1098,7 @@ function DescriptionField({ value, onChange, label }: { value: string; onChange:
         value={value}
         onChange={(e) => onChange(e.target.value.slice(0, MAX_DESCRIPTION))}
         rows={3}
-        className="w-full rounded-2xl border border-slate-200 bg-white p-3 text-base outline-none focus:border-blue-500"
+        className="w-full rounded-2xl glass-field p-3 text-base outline-none focus:border-blue-500"
       />
       <span className="mt-1 block text-left text-xs text-slate-400">{toFa(value.length)} / {toFa(MAX_DESCRIPTION)}</span>
     </label>
@@ -1102,7 +1111,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`pressable min-h-10 rounded-full border px-3.5 text-xs font-bold ${active ? 'border-blue-600 bg-blue-600 text-white [--edge:#1e40af]' : 'border-slate-200 bg-white text-slate-700'}`}
+      className={`pressable min-h-10 rounded-full border px-3.5 text-xs font-bold ${active ? 'border-blue-600 bg-blue-600 text-white' : 'border-transparent glass-control text-slate-700'}`}
     >
       {children}
     </button>

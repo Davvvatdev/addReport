@@ -178,7 +178,7 @@ export default function ProfilePage() {
       <div className={`${PAGE_BODY} flex flex-col gap-5 pb-32`}>
 
         {/* کارت هویت محلی */}
-        <section className="flex items-center gap-3 rounded-2xl border border-slate-200 glass-frame p-4 shadow-sm shadow-slate-200/40">
+        <section className="flex items-center gap-3 glass-frame rounded-[22px] p-4 shadow-sm shadow-slate-200/40">
           <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-blue-100 bg-blue-50 text-2xl text-blue-600">
             <span>{profile.avatar}</span>
             <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-emerald-500 text-white shadow-sm">
@@ -196,7 +196,7 @@ export default function ProfilePage() {
 
         {/* آمار واقعی اثرگذاری */}
         <section className="grid grid-cols-3 gap-2.5">
-          <div className="flex min-h-[92px] flex-col items-center justify-center rounded-2xl border border-slate-200 glass-frame px-2 py-3 text-center shadow-sm">
+          <div className="flex min-h-[92px] flex-col items-center justify-center glass-frame rounded-[22px] px-2 py-3 text-center shadow-sm">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
               <FilePenLine size={20} />
             </div>
@@ -204,7 +204,7 @@ export default function ProfilePage() {
             <span className="text-[11px] font-medium text-slate-500">گزارش‌های من</span>
           </div>
 
-          <div className="flex min-h-[92px] flex-col items-center justify-center rounded-2xl border border-slate-200 glass-frame px-2 py-3 text-center shadow-sm">
+          <div className="flex min-h-[92px] flex-col items-center justify-center glass-frame rounded-[22px] px-2 py-3 text-center shadow-sm">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
               <Activity size={20} />
             </div>
@@ -212,7 +212,7 @@ export default function ProfilePage() {
             <span className="text-[11px] font-medium text-slate-500">منتشرشده</span>
           </div>
 
-          <div className="flex min-h-[92px] flex-col items-center justify-center rounded-2xl border border-slate-200 glass-frame px-2 py-3 text-center shadow-sm">
+          <div className="flex min-h-[92px] flex-col items-center justify-center glass-frame rounded-[22px] px-2 py-3 text-center shadow-sm">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
               <CircleCheck size={20} />
             </div>
@@ -262,7 +262,7 @@ export default function ProfilePage() {
                 {myReports.map((r, i) => (
                   <div
                     key={r.uuid || i}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 glass-frame p-3.5"
+                    className="flex items-center justify-between gap-3 glass-frame rounded-[22px] p-3.5"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
@@ -300,7 +300,7 @@ export default function ProfilePage() {
               </div>
             )}
 
-            <div className="rounded-2xl border border-slate-200 glass-frame p-4 text-xs leading-6 text-slate-600">
+            <div className="glass-frame rounded-[22px] p-4 text-xs leading-6 text-slate-600">
               <p className="font-extrabold text-slate-900">حذف داده‌های من</p>
               <p className="mt-1">همه گزارش‌هایی که با این گوشی ثبت کرده‌اید برای همیشه از سامانه و از همین گوشی پاک می‌شوند.</p>
               {deleteMsg && <p className="mt-2 font-bold text-slate-800">{deleteMsg}</p>}
@@ -336,15 +336,15 @@ export default function ProfilePage() {
             </div>
 
             {scorecard === null ? (
-              <div className="h-32 animate-pulse rounded-2xl border border-slate-200 glass-frame" />
+              <div className="h-32 animate-pulse glass-frame rounded-[22px]" />
             ) : scorecard.length === 0 ? (
-              <div className="rounded-2xl border border-slate-200 glass-frame p-6 text-center text-xs text-slate-500">
+              <div className="glass-frame rounded-[22px] p-6 text-center text-xs text-slate-500">
                 هنوز داده کافی برای ساخت کارنامه ایستگاه‌ها ثبت نشده است.
               </div>
             ) : (
               <ul className="space-y-2.5">
                 {scorecard.map((st) => (
-                  <li key={st.id} className="rounded-2xl border border-slate-200 glass-frame p-3.5 shadow-sm shadow-slate-200/40">
+                  <li key={st.id} className="glass-frame rounded-[22px] p-3.5 shadow-sm shadow-slate-200/40">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
                         <span
@@ -392,7 +392,7 @@ export default function ProfilePage() {
 
         {/* تب ۳: نشان‌های واقعی مشارکت */}
         {activeTab === 'badges' && (
-          <section className="space-y-3 rounded-2xl border border-slate-200 glass-frame p-4 shadow-sm">
+          <section className="space-y-3 glass-frame rounded-[22px] p-4 shadow-sm">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-black text-slate-950">نشان‌های مشارکت</h3>
               <span className="text-xs font-bold text-blue-600">
@@ -434,7 +434,7 @@ export default function ProfilePage() {
         <section className="space-y-2">
           <Link
             href="/privacy"
-            className="pressable flex items-center justify-between rounded-2xl border border-slate-200 glass-frame p-3.5 hover:border-slate-300"
+            className="pressable flex items-center justify-between glass-frame rounded-[22px] p-3.5 hover:border-slate-300"
           >
             <div className="flex items-center gap-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
@@ -450,7 +450,7 @@ export default function ProfilePage() {
 
           <Link
             href="/feedback"
-            className="pressable flex items-center justify-between rounded-2xl border border-slate-200 glass-frame p-3.5 hover:border-slate-300"
+            className="pressable flex items-center justify-between glass-frame rounded-[22px] p-3.5 hover:border-slate-300"
           >
             <div className="flex items-center gap-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
@@ -473,13 +473,13 @@ export default function ProfilePage() {
       {/* مدال جزئیات نشان */}
       {selectedBadge && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm rounded-3xl border border-slate-100 glass-frame glass-strong p-6 text-center shadow-2xl">
+          <div className="max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-3xl glass-frame glass-strong p-6 text-center shadow-2xl">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-slate-200 bg-slate-100 text-3xl">
               {selectedBadge.icon}
             </div>
             <h3 className="mt-4 text-lg font-black text-slate-900">{selectedBadge.title}</h3>
             <p className="mt-2 text-xs leading-6 text-slate-600">{selectedBadge.description}</p>
-            <div className="mt-4 rounded-2xl bg-slate-50 p-3 text-xs font-bold text-slate-700">
+            <div className="mt-4 rounded-2xl glass-inset p-3 text-xs font-bold text-slate-700">
               {selectedBadge.unlocked ? (
                 <span className="flex items-center justify-center gap-1.5 text-emerald-600">
                   <CheckCircle2 size={16} /> باز شده در تاریخ {selectedBadge.unlockedAt || 'قبلی'}
@@ -500,7 +500,7 @@ export default function ProfilePage() {
       {/* مدال تنظیمات */}
       {showSettings && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm rounded-3xl border border-slate-100 glass-frame glass-strong p-6 shadow-2xl">
+          <div className="max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-3xl glass-frame glass-strong p-6 shadow-2xl">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-black text-slate-900">تنظیمات</h3>
               <GlassButton onClick={() => setShowSettings(false)} aria-label="بستن" size="md" icon={<X size={18} />} />
@@ -518,7 +518,7 @@ export default function ProfilePage() {
                       key={av}
                       onClick={() => setSelectedAvatar(av)}
                       className={`flex h-12 items-center justify-center rounded-2xl text-2xl transition-all ${
-                        selectedAvatar === av ? 'scale-105 bg-blue-600 text-white shadow-md' : 'bg-slate-100 hover:bg-slate-200'
+                        selectedAvatar === av ? 'scale-105 bg-blue-600 text-white shadow-md' : 'glass-control hover:bg-slate-200'
                       }`}
                     >
                       {av}
@@ -527,13 +527,14 @@ export default function ProfilePage() {
                 </div>
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-bold text-slate-700">نام نمایشی:</label>
+                <label htmlFor="display-name" className="mb-1.5 block text-xs font-bold text-slate-700">نام نمایشی:</label>
                 <input
                   type="text"
+                  id="display-name"
                   value={customName}
                   onChange={(e) => setCustomName(e.target.value)}
                   placeholder="مثلاً: شهروند دیده‌بان"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-bold text-slate-900 focus:border-blue-500 focus:outline-none"
+                  className="glass-field w-full rounded-xl px-3 py-2.5 text-xs font-bold text-slate-900 focus:border-blue-500 focus:outline-none"
                 />
               </div>
               <div className="flex gap-2 pt-2">

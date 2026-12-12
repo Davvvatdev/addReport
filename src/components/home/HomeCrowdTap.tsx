@@ -128,7 +128,7 @@ export default function HomeCrowdTap({ board: initialBoard }: { board: LineCrowd
             type="button"
             onClick={() => setPicking(true)}
             aria-label={`تغییر خط؛ الان ${lineShortName(line.name)}`}
-            className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-slate-100/80 py-1 pr-3 pl-2 text-[14px] font-black text-slate-900 transition active:scale-[0.97]"
+            className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-full glass-control py-1 pr-3 pl-2 text-[14px] font-black text-slate-900 transition active:scale-[0.97]"
           >
             <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: line.color ?? '#3b82f6' }} />
             {lineShortName(line.name)}
@@ -140,7 +140,7 @@ export default function HomeCrowdTap({ board: initialBoard }: { board: LineCrowd
               type="button"
               onClick={() => chooseDirection(data.termini.find((t) => t !== direction) ?? data.termini[0])}
               aria-label={`جهت: به سمت ${direction}. برای عوض کردن جهت بزن`}
-              className="flex min-h-9 min-w-0 items-center gap-1.5 rounded-full bg-slate-100/80 py-1 pr-3 pl-2 text-[12px] font-bold text-slate-700 transition active:scale-[0.97]"
+              className="flex min-h-9 min-w-0 items-center gap-1.5 rounded-full glass-control py-1 pr-3 pl-2 text-[12px] font-bold text-slate-700 transition active:scale-[0.97]"
             >
               <span className="min-w-0 truncate"><span key={direction} className="swap-text">به سمت {direction}</span></span>
               <ArrowLeftRight size={14} className="shrink-0 text-slate-500 transition-transform duration-300" style={{ transform: direction === data.termini[0] ? 'none' : 'rotate(180deg)' }} aria-hidden />
@@ -156,7 +156,7 @@ export default function HomeCrowdTap({ board: initialBoard }: { board: LineCrowd
           <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
             <span className="font-bold text-slate-500">کدوم سمت؟</span>
             {data.termini.map((t) => (
-              <button key={t} type="button" onClick={() => chooseDirection(t)} className="min-h-8 rounded-full bg-slate-100/80 px-3 font-bold text-slate-700 transition active:scale-[0.97]">
+              <button key={t} type="button" onClick={() => chooseDirection(t)} className="min-h-8 rounded-full glass-control px-3 font-bold text-slate-700 transition active:scale-[0.97]">
                 {t}
               </button>
             ))}

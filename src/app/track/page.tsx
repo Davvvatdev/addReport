@@ -41,7 +41,7 @@ export default async function TrackPage({ searchParams }: { searchParams: Promis
     <main className="app-bg min-h-screen">
       <AppHeader title="پیگیری گزارش" eyebrow="با کد رهگیری" icon={Search} />
       <div className={`${PAGE_BODY} space-y-4`}>
-        <form action="/track" className="flex gap-2">
+        <form action="/track" className="glass-frame flex gap-2 rounded-[22px] p-3">
           <input
             id="code"
             name="code"
@@ -49,7 +49,7 @@ export default async function TrackPage({ searchParams }: { searchParams: Promis
             dir="ltr"
             placeholder="TR-XXXXXXXX"
             aria-label="کد رهگیری"
-            className="min-h-12 flex-1 rounded-2xl border border-slate-200 bg-white px-4 text-center font-bold tracking-widest outline-none focus:border-blue-500"
+            className="min-h-12 flex-1 rounded-2xl glass-field px-4 text-center font-bold tracking-widest outline-none focus:border-blue-500"
           />
           <GlassButton type="submit" tone="primary" size="touch">پیگیری</GlassButton>
         </form>
@@ -88,7 +88,7 @@ export default async function TrackPage({ searchParams }: { searchParams: Promis
                 </p>
               )}
               {report.statusNote && (
-                <p className="rounded-xl bg-slate-50 p-3 text-sm leading-7 text-slate-700">
+                <p className="rounded-xl glass-inset p-3 text-sm leading-7 text-slate-700">
                   <b>پاسخ سامانه:</b> {report.statusNote}
                 </p>
               )}

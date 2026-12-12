@@ -9,8 +9,8 @@ const withSerwist = withSerwistInit({
 
 const nextConfig: NextConfig = {
   output: 'standalone',
-  // نشانگر توسعهٔ Next.js پایین-چپ روی دکمهٔ «ثبت گزارش» نوار شناور می‌افتاد
-  devIndicators: { position: 'top-left' },
+  // در موبایل، نشانگر روی تنظیمات پروفایل یا نوار پایین قرار می‌گیرد.
+  devIndicators: false,
   experimental: {
     cpus: 1,
   },

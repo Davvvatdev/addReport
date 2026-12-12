@@ -73,7 +73,7 @@ function Mover({ focus }: { focus: MapFocus | null }) {
     if (focus.bounds?.length)
       map.flyToBounds(L.latLngBounds(focus.bounds), {
         paddingTopLeft: [40, 50],
-        paddingBottomRight: [40, focus.padBottom ?? 40],
+        paddingBottomRight: [40, Math.min(focus.padBottom ?? 40, Math.max(40, map.getSize().y - 138))],
         duration: 0.6,
       });
     else if (focus.center) {
@@ -105,7 +105,7 @@ function MapCredits({ source }: { source: MapSource }) {
   // پیوندها همیشه در پروفایل هم در دسترس‌اند. منبع نقشهٔ جایگزین باید روی نقشه بماند.
   if (hidden && source !== 'osm') return null;
   return (
-    <div className="absolute right-3 top-3 z-[450] max-w-[calc(100%-5rem)] rounded-2xl bg-white/95 px-3 py-1.5 text-center text-slate-700 shadow-sm">
+    <div className="absolute right-3 top-3 z-[450] max-w-[calc(100%-5rem)] rounded-2xl glass-frame glass-strong px-3 py-1.5 text-center text-slate-700 shadow-sm">
       <MapSources osmOnly={source === 'osm'} />
     </div>
   );

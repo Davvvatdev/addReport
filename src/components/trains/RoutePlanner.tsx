@@ -24,14 +24,16 @@ import type { MapEnd, MapStep } from './MapPicker';
 const MapPicker = dynamic(() => import('./MapPicker'), {
   ssr: false,
   loading: () => (
-    <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-white text-slate-400">
+    <div className="fixed inset-0 z-[1200] flex items-center justify-center glass-screen text-slate-500">
       <Loader2 className="animate-spin" size={22} aria-label="در حال بارگذاری نقشه" />
     </div>
   ),
 });
 
 /** پیاده‌روی تا ایستگاه مبدأ و از ایستگاه مقصد، وقتی نقطه روی نقشه انتخاب شده */
-type Walk = Partial<Record<MapStep, MapEnd>>;
+// لینک نقشه فقط زمان پیاده‌روی را همراه دارد، مختصات در نشانی صفحه قرار نمی‌گیرد.
+type WalkingLeg = MapEnd | { walkMin: number };
+export type Walk = Partial<Record<MapStep, WalkingLeg>>;
 
 type Plan = RoutePlan & { originId: string; destinationId: string };
 
@@ -52,8 +54,8 @@ function StationField({
     <button type="button" onClick={onClick} className="flex min-h-14 w-full items-center gap-3 px-4 text-right transition active:bg-slate-100/70">
       <span aria-hidden className={`h-3 w-3 shrink-0 rounded-full ${dot}`} />
       <span className="min-w-0 flex-1">
-        <span className="block text-[11px] font-bold text-slate-400">{label}</span>
-        <span className={`block truncate text-[15px] font-black ${station ? 'text-slate-900' : 'text-slate-400'}`}>
+        <span className="block text-[11px] font-bold text-slate-500">{label}</span>
+        <span className={`block truncate text-[15px] font-black ${station ? 'text-slate-900' : 'text-slate-500'}`}>
           {station?.name ?? placeholder}
         </span>
       </span>
@@ -61,7 +63,7 @@ function StationField({
   );
 }
 
-const walked = (w?: MapEnd) => (w && w.km >= 0.05 ? w : undefined);
+const walked = (w?: WalkingLeg) => (w && (!('km' in w) || w.km >= 0.05) ? w : undefined);
 const clockOf = (sec: number) => (sec >= 3600 ? fmtDuration(Math.ceil(sec / 60)) : fmtCountdown(sec));
 
 /** یک پیام اصلی: کی راه بیفتی / قطار کی می‌رسد، و یک خط ساعت سوار شدن و رسیدن */
@@ -104,7 +106,7 @@ function Hero({ plan, nowSec, onRetry, walk }: { plan: Plan; nowSec: number | nu
     );
 
   return (
-    <div className="rounded-[22px] bg-blue-600 p-4 text-white shadow-lg shadow-blue-600/20">
+    <div className="glass-action rounded-[22px] bg-[#1d4ed8]/95 p-4 text-white">
       <p className="flex items-center gap-2 text-[22px] font-black leading-8">
         <Clock size={20} className="shrink-0 opacity-80" aria-hidden />
         <span>{title}</span>
@@ -141,7 +143,7 @@ function Between({ leg }: { leg: RoutePlan['legs'][number] }) {
   if (!mid.length) return null;
   return (
     <div className="mt-1">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex items-center gap-1 text-[12px] font-bold text-slate-400">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex items-center gap-1 text-[12px] font-bold text-slate-500">
         {faNum(leg.stations.length - 1)} ایستگاه
         <ChevronDown size={13} className={`transition ${open ? 'rotate-180' : ''}`} aria-hidden />
       </button>
@@ -170,7 +172,7 @@ function Steps({ plan, walk }: { plan: Plan; walk: Walk }) {
   const from = walked(walk.from);
   const to = walked(walk.to);
   const last = plan.legs[plan.legs.length - 1];
-  const walkIcon = <Footprints size={18} className="text-slate-400" aria-hidden />;
+  const walkIcon = <Footprints size={18} className="text-slate-500" aria-hidden />;
   return (
     <ol className="glass-frame divide-y divide-slate-200/70 overflow-hidden rounded-[22px]">
       {from && (
@@ -181,7 +183,7 @@ function Steps({ plan, walk }: { plan: Plan; walk: Walk }) {
       {plan.legs.map((leg, i) => (
         <Step
           key={i}
-          icon={i === 0 ? <Ticket size={18} className="text-blue-600" aria-hidden /> : <ArrowLeftRight size={18} className="text-slate-400" aria-hidden />}
+          icon={i === 0 ? <Ticket size={18} className="text-blue-600" aria-hidden /> : <ArrowLeftRight size={18} className="text-slate-500" aria-hidden />}
           time={leg.times[0]}
           sub={<Between leg={leg} />}
         >
@@ -190,7 +192,7 @@ function Steps({ plan, walk }: { plan: Plan; walk: Walk }) {
           {leg.express && <Zap size={13} className="mr-1 inline text-amber-500" aria-label="سریع‌السیر" />}
         </Step>
       ))}
-      <Step icon={<Flag size={18} className="text-slate-400" aria-hidden />} time={plan.ok ? plan.arriveAt : null}>
+      <Step icon={<Flag size={18} className="text-slate-500" aria-hidden />} time={plan.ok ? plan.arriveAt : null}>
         در {last.stations[last.stations.length - 1]} پیاده شو
       </Step>
       {to && <Step icon={walkIcon}>{faNum(to.walkMin)} دقیقه پیاده تا مقصد</Step>}
@@ -203,6 +205,7 @@ export default function RoutePlanner({
   lines,
   initialOrigin,
   initialDest,
+  initialWalk,
   onChange,
   openMap = false,
 }: {
@@ -210,7 +213,8 @@ export default function RoutePlanner({
   lines: MetaLine[];
   initialOrigin: string | null;
   initialDest: string | null;
-  onChange?: (from: string | null, to: string | null) => void;
+  initialWalk?: Walk;
+  onChange?: (from: string | null, to: string | null, walk: Walk) => void;
   /** از لینک «مسیریابی روی نقشه»: نقشه از اول باز باشد */
   openMap?: boolean;
 }) {
@@ -226,9 +230,9 @@ export default function RoutePlanner({
   const [loading, setLoading] = useState(false);
   const [tick, setTick] = useState(0);
   const [mapSteps, setMapSteps] = useState<MapStep[] | null>(openMap ? ['from', 'to'] : null);
-  const [walk, setWalk] = useState<Walk>({});
+  const [walk, setWalk] = useState<Walk>(initialWalk ?? {});
   const mappable = useMemo(() => routableStations(stations), [stations]);
-  const walkFromMin = walk.from && walk.from.km >= 0.05 ? walk.from.walkMin : 0;
+  const walkFromMin = walked(walk.from)?.walkMin ?? 0;
 
   const byId = (id: string | null) => stations.find((s) => s.id === id) ?? null;
   const origin = byId(from);
@@ -262,15 +266,16 @@ export default function RoutePlanner({
   }, [load, tick]);
 
   useEffect(() => {
-    onChange?.(from, to);
-  }, [from, to, onChange]);
+    onChange?.(from, to, walk);
+  }, [from, to, walk, onChange]);
 
   const nowSec = useTehranNow(plan?.nowSec);
   const current = plan && plan.originId === from && plan.destinationId === to ? plan : null;
 
   // نقطهٔ شروع نقشه برای هر طرف: همان نقطه‌ای که قبلاً زده شده، یا خود ایستگاه
   const endFor = (k: MapStep): MapEnd | undefined => {
-    if (walk[k]) return walk[k];
+    const leg = walk[k];
+    if (leg && 'point' in leg) return leg;
     const s = k === 'from' ? origin : dest;
     return s?.lat != null && s.lng != null ? { stationId: s.id, km: 0, walkMin: 0, point: [s.lat, s.lng] } : undefined;
   };
@@ -330,7 +335,7 @@ export default function RoutePlanner({
             setTo(from);
             setWalk((w) => ({ from: w.to, to: w.from }));
           }}
-          className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white text-slate-700 shadow-md ring-1 ring-slate-200 active:scale-95"
+          className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full glass-frame glass-strong text-slate-700 active:scale-95"
         >
           <ArrowDownUp size={17} />
         </button>
@@ -340,7 +345,7 @@ export default function RoutePlanner({
         <button
           type="button"
           onClick={() => setMapSteps(['from', 'to'])}
-          className="flex min-h-10 items-center gap-1.5 rounded-full bg-blue-600 px-4 text-[13px] font-black text-white shadow-sm active:scale-95"
+          className="flex min-h-10 items-center gap-1.5 rounded-full glass-action bg-blue-600 px-4 text-[13px] font-black text-white active:scale-95"
         >
           <MapIcon size={16} aria-hidden /> انتخاب روی نقشه
         </button>
@@ -348,7 +353,7 @@ export default function RoutePlanner({
           type="button"
           onClick={() => setMore((v) => !v)}
           aria-expanded={more}
-          className="mr-auto flex min-h-10 items-center gap-1.5 rounded-full px-3 text-[12px] font-black text-slate-500 active:bg-slate-100/70"
+          className="mr-auto glass-control flex min-h-10 items-center gap-1.5 rounded-full px-3 text-[12px] font-black text-slate-500 active:bg-slate-100/70"
         >
           <SlidersHorizontal size={14} aria-hidden />
           تنظیمات
@@ -369,8 +374,8 @@ export default function RoutePlanner({
           />
           <GlassSegmented
             label="روز"
-            size="md"
-            items={[{ value: 'auto' as const, label: 'امروز' }, ...(['sw', 'th', 'fr'] as DayKey[]).map((k) => ({ value: k, label: k === 'sw' ? 'شنبه–چهارشنبه' : DAY_LABEL[k] }))]}
+            size="lg"
+            items={[{ value: 'auto' as const, label: 'امروز' }, ...(['sw', 'th', 'fr'] as DayKey[]).map((k) => ({ value: k, label: <span className="block text-xs leading-4">{k === 'sw' ? 'شنبه–چهارشنبه' : DAY_LABEL[k]}</span> }))]}
             value={day}
             onValueChange={setDay}
           />
@@ -380,7 +385,7 @@ export default function RoutePlanner({
               type="time"
               value={time}
               onChange={(e) => setTime(e.target.value)}
-              className="min-h-10 flex-1 rounded-xl bg-white/80 px-3 text-[14px] ring-1 ring-slate-200"
+              className="min-h-10 flex-1 rounded-xl glass-field px-3 text-[14px]"
               dir="ltr"
             />
             {time && (
@@ -395,14 +400,14 @@ export default function RoutePlanner({
       {!from || !to ? null : error ? (
         <p className="glass-frame rounded-[22px] p-4 text-center text-[13px] text-slate-600">{error}</p>
       ) : !current ? (
-        <div className="flex min-h-24 items-center justify-center text-slate-400">
+        <div className="flex min-h-24 items-center justify-center text-slate-500">
           <Loader2 className="animate-spin" size={20} aria-label="در حال مسیریابی" />
         </div>
       ) : (
         <div className={`flex flex-col gap-3 transition ${loading ? 'opacity-60' : ''}`}>
           <Hero plan={current} nowSec={nowSec} onRetry={() => setTick((n) => n + 1)} walk={walk} />
           <Steps plan={current} walk={walk} />
-          <p className="px-1 text-[11px] text-slate-400">طبق برنامهٔ رسمی حرکت · ممکن است چند دقیقه فرق کند</p>
+          <p className="px-1 text-[11px] text-slate-500">طبق برنامهٔ رسمی حرکت · ممکن است چند دقیقه فرق کند</p>
         </div>
       )}
     </div>

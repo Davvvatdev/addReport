@@ -9,11 +9,11 @@ export default function AdminLoginPage() {
   const [state, formAction, pending] = useActionState(adminLogin, undefined);
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-100">
+    <div className="app-bg flex min-h-screen flex-col">
       <AppHeader wide title="ورود به داشبورد مدیریت" eyebrow="دسترسی محدود" icon={ShieldCheck} dark />
 
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-5 p-4">
-        <form action={formAction} className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <form action={formAction} className="flex flex-col gap-4 glass-frame rounded-[22px] p-5">
           <div>
             <label htmlFor="password" className="mb-1.5 block text-xs font-bold text-slate-700">
               رمز عبور مدیریت
@@ -26,7 +26,7 @@ export default function AdminLoginPage() {
               autoFocus
               required
               dir="ltr"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-bold text-slate-900 focus:border-blue-500 focus:outline-none"
+              className="glass-field w-full rounded-xl px-3 py-2.5 text-sm font-bold text-slate-900 focus:border-blue-500 focus:outline-none"
             />
           </div>
 

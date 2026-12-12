@@ -166,14 +166,14 @@ export default function MapPicker({
   const pinColor = step === 'from' ? '#2563eb' : '#0f172a';
 
   return (
-    <div className="fixed inset-0 z-[35] flex flex-col overflow-hidden bg-white isolate" dir="rtl" role="dialog" aria-modal="true" aria-label={copy.title}>
+    <div className="fixed inset-0 z-[35] flex flex-col overflow-hidden glass-screen isolate" dir="rtl" role="dialog" aria-modal="true" aria-label={copy.title}>
       {/* سر صفحه */}
-      <div className="flex items-center gap-3 border-b border-slate-200/70 bg-white/95 px-3 pb-3 pt-[max(12px,env(safe-area-inset-top))]">
+      <div className="flex items-center gap-3 border-b glass-bar px-3 pb-3 pt-[max(12px,env(safe-area-inset-top))]">
         <button
           type="button"
           onClick={back}
           aria-label="برگشت"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 active:scale-95"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full glass-control text-slate-700 active:scale-95"
         >
           <ArrowRight size={19} />
         </button>
@@ -288,19 +288,19 @@ export default function MapPicker({
           type="button"
           onClick={locate}
           aria-label="موقعیت من"
-          className="absolute bottom-3 left-3 z-[1000] flex h-11 w-11 items-center justify-center rounded-full bg-white text-blue-700 shadow-md ring-1 ring-slate-200 active:scale-95"
+          className="absolute bottom-3 left-3 z-[1000] flex h-11 w-11 items-center justify-center rounded-full glass-frame glass-strong text-blue-700 active:scale-95"
         >
           {locating ? <Loader2 size={18} className="animate-spin" /> : <LocateFixed size={18} />}
         </button>
         {locError && (
-          <p className="absolute inset-x-3 bottom-16 z-[1000] rounded-xl bg-white/95 px-3 py-2 text-center text-[12px] font-bold text-slate-600 shadow">
+          <p className="absolute inset-x-3 bottom-16 z-[1000] rounded-xl glass-frame glass-strong px-3 py-2 text-center text-[12px] font-bold text-slate-600 shadow">
             {locError}
           </p>
         )}
       </div>
 
       {/* کارت پایین: نزدیک‌ترین ایستگاه و جایگزین‌ها */}
-      <div className="space-y-3 border-t border-slate-200/70 bg-white px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_24px_-16px_rgb(15_23_42/0.35)]">
+      <div className="glass-frame mx-auto mb-[calc(var(--tab-bar-offset)+8px)] mt-2 w-[calc(100%-1.5rem)] max-w-md space-y-3 rounded-3xl p-3.5">
         {chosen ? (
           <div className="flex items-center gap-3">
             <span
@@ -327,7 +327,7 @@ export default function MapPicker({
           type="button"
           onClick={confirm}
           disabled={!chosen || moving}
-          className="flex min-h-12 w-full items-center justify-center rounded-2xl text-[15px] font-black text-white transition active:scale-[0.98] disabled:opacity-50"
+          className="flex min-h-12 w-full items-center justify-center rounded-2xl glass-action text-[15px] font-black text-white transition active:scale-[0.98] disabled:opacity-50"
           style={{ background: pinColor }}
         >
           {copy.confirm}

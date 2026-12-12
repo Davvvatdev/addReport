@@ -126,7 +126,7 @@ export default function StationChooser({
       key={s.id}
       type="button"
       onClick={() => onPick(s)}
-      className="flex min-h-10 items-center gap-1.5 rounded-full bg-white/80 px-3 text-[13px] font-bold text-slate-800 shadow-sm ring-1 ring-slate-200/80 transition active:scale-95"
+      className="flex min-h-10 items-center gap-1.5 rounded-full glass-control px-3 text-[13px] font-bold text-slate-800 transition active:scale-95"
     >
       {dots(s)}
       {s.name}
@@ -166,8 +166,9 @@ export default function StationChooser({
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
+            aria-label="جستجوی اسم ایستگاه"
             placeholder="جستجوی اسم ایستگاه…"
-            className="min-h-12 flex-1 bg-transparent text-[15px] outline-none placeholder:text-slate-400"
+            className="min-h-12 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-slate-500"
           />
           {q && (
             <button type="button" onClick={() => setQ('')} aria-label="پاک کردن" className="text-slate-400">
@@ -218,7 +219,7 @@ export default function StationChooser({
                   onClick={() => setLineId(l.id)}
                   aria-pressed={l.id === lineId}
                   className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-black transition ${
-                    l.id === lineId ? 'bg-slate-900 text-white' : 'bg-slate-100/80 text-slate-600'
+                    l.id === lineId ? 'glass-action bg-blue-600 text-white' : 'glass-control text-slate-700'
                   }`}
                 >
                   <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: l.color ?? '#94a3b8' }} />

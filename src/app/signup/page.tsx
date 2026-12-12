@@ -15,7 +15,7 @@ export default function SignupPage() {
       <AppHeader title="ساخت حساب کاربری" eyebrow="باشگاه شهروندی دیده‌بان" icon={UserPlus} />
 
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-5 px-4 pt-4 pb-24">
-        <form action={formAction} className="flex flex-col gap-4 rounded-2xl border border-slate-200 glass-frame p-5 shadow-sm">
+        <form action={formAction} className="flex flex-col gap-4 glass-frame rounded-[22px] p-5">
           <div>
             <label htmlFor="username" className="mb-1.5 block text-xs font-bold text-slate-700">
               نام کاربری دلخواه
@@ -31,7 +31,7 @@ export default function SignupPage() {
               pattern="[a-zA-Z0-9_]+"
               dir="ltr"
               placeholder="مثلاً: ali_reza"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-bold text-slate-900 focus:border-blue-500 focus:outline-none"
+              className="glass-field w-full rounded-xl px-3 py-2.5 text-sm font-bold text-slate-900 focus:border-blue-500 focus:outline-none"
             />
             <p className="mt-1 text-[11px] text-slate-400">فقط حروف انگلیسی، عدد و خط زیر — بین ۳ تا ۲۰ کاراکتر</p>
           </div>
@@ -48,7 +48,7 @@ export default function SignupPage() {
               required
               minLength={6}
               dir="ltr"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-bold text-slate-900 focus:border-blue-500 focus:outline-none"
+              className="glass-field w-full rounded-xl px-3 py-2.5 text-sm font-bold text-slate-900 focus:border-blue-500 focus:outline-none"
             />
             <p className="mt-1 text-[11px] text-slate-400">حداقل ۶ کاراکتر</p>
           </div>

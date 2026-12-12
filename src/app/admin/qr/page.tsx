@@ -46,7 +46,7 @@ export default async function QrPage({ searchParams }: { searchParams: Promise<{
               name="line"
               defaultValue={lineId ?? ''}
               aria-label="خط"
-              className="min-h-12 flex-1 rounded-2xl border border-slate-200 bg-white px-3 text-sm font-medium"
+              className="min-h-12 flex-1 rounded-2xl glass-field px-3 text-sm font-medium"
             >
               <option value="">یک خط را انتخاب کنید</option>
               {lines.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
@@ -62,8 +62,8 @@ export default async function QrPage({ searchParams }: { searchParams: Promise<{
 
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 print:grid-cols-3">
           {items.map((it) => (
-            <li key={it.id} className="break-inside-avoid rounded-2xl border border-slate-200 bg-white p-3 text-center">
-              <div className="mx-auto w-32" dangerouslySetInnerHTML={{ __html: it.svg }} />
+            <li key={it.id} className="break-inside-avoid rounded-2xl glass-frame p-3 text-center">
+              <div className="mx-auto w-full max-w-32 rounded-lg bg-white p-1" dangerouslySetInnerHTML={{ __html: it.svg }} />
               <p className="mt-2 text-sm font-black text-slate-900">{it.name}</p>
               <p className="text-[11px] text-slate-500">{line?.name}</p>
               <p className="mt-1 text-[10px] font-bold text-slate-400">اسکن کنید و مشکل را گزارش دهید</p>

@@ -132,7 +132,7 @@ export function CarAdvice({ d }: { d: DirectionCrowding }) {
           return (
             <span
               key={p}
-              className="flex flex-col items-center gap-1 rounded-xl bg-slate-100/80 py-1.5 text-[11px] font-bold text-slate-600"
+              className="flex flex-col items-center gap-1 rounded-xl glass-inset py-1.5 text-[11px] font-bold text-slate-600"
             >
               واگن {CAR_LABEL[p]}
               {lv ? <LevelBadge level={lv} small /> : <span className="text-slate-400">—</span>}
@@ -179,7 +179,7 @@ export function HourlyBars({ hours, nowHour, dayType }: { hours: HourlyPattern[]
           </div>
         </>
       ) : (
-        <p className="rounded-xl bg-slate-100/70 p-3 text-center text-[11px] text-slate-500">
+        <p className="rounded-xl glass-inset p-3 text-center text-[11px] text-slate-500">
           هنوز گزارش کافی برای ساختن الگوی این خط جمع نشده. هر گزارش شما الگو را دقیق‌تر می‌کند.
         </p>
       )}
@@ -243,7 +243,7 @@ export function StatusHero({
     );
   }
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-slate-100/60 px-3.5 py-3">
+    <div className="flex items-center gap-3 rounded-2xl glass-inset px-3.5 py-3">
       <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/80 text-[16px] font-black text-slate-400">؟</span>
       <div className="min-w-0">
         <p className="text-[14px] font-black text-slate-700">هنوز گزارشی نیست</p>
@@ -279,7 +279,7 @@ export function LevelPicker({
             aria-pressed={on}
             className={`level-btn flex flex-col justify-center gap-1 rounded-2xl px-3 active:scale-[0.96] disabled:opacity-60 ${on ? 'level-pop' : ''} ${
               withHints ? 'min-h-[68px] items-start text-right' : 'min-h-[64px] items-center px-1'
-            } ${on ? 'text-white' : 'bg-slate-100/80 text-slate-800'}`}
+            } ${on ? 'glass-action text-white' : 'glass-control text-slate-800'}`}
             style={on ? { background: color } : undefined}
           >
             <span className={`flex items-center whitespace-nowrap text-[13px] font-black ${withHints ? 'gap-1.5' : 'flex-col gap-1.5'}`}>

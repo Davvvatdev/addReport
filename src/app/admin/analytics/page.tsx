@@ -120,7 +120,7 @@ export default async function AnalyticsPage() {
   const kpiLabel = (key: string) => KPI_GROUPS.find((g) => g.key === key)?.label ?? key;
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-100">
+    <div className="app-bg flex min-h-screen flex-col">
       <AppHeader wide title="تحلیل و پایش شبکه" eyebrow="۳۰ روز اخیر" icon={BarChart3} backHref="/admin" dark />
 
       <main className="mx-auto w-full max-w-7xl space-y-4 p-4">
@@ -199,7 +199,7 @@ export default async function AnalyticsPage() {
             ) : (
               <ul className="space-y-2">
                 {hubs.map((h) => (
-                  <li key={h.id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
+                  <li key={h.id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 glass-inset px-3 py-2">
                     <span className="text-sm font-extrabold text-slate-800">{h.name}</span>
                     <span className="flex flex-wrap justify-end gap-1 text-[10px] font-bold">
                       {h.failing.map((g) => <span key={g} className="rounded-full bg-rose-100 px-2 py-0.5 text-rose-800">{kpiLabel(g)}</span>)}
@@ -268,7 +268,7 @@ export default async function AnalyticsPage() {
 
 function Mini({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+    <div className="rounded-xl border border-slate-100 glass-inset p-3">
       <p className="text-[11px] font-bold text-slate-500">{label}</p>
       <p className="mt-1 text-xl font-black text-slate-900">{toFa(value)}</p>
     </div>

@@ -33,7 +33,7 @@ export function ConfirmButton({ reportId, initialCount }: { reportId: string; in
       onClick={confirm}
       disabled={state !== 'idle'}
       className={`pressable inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-[11px] font-bold ${
-        state === 'done' ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-white text-slate-700'
+        state === 'done' ? 'border-blue-600 bg-blue-600 text-white' : 'glass-control border-transparent text-slate-700'
       }`}
     >
       <Eye size={14} />

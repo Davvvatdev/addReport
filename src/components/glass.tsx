@@ -28,7 +28,7 @@ export interface GlassButtonProps extends Omit<ButtonProps, 'size' | 'variant' |
 function toneProps(tone: Tone): Pick<ButtonProps, 'variant' | 'destructive' | 'tint'> {
   if (tone === 'primary') return { variant: 'filled' };
   if (tone === 'danger') return { destructive: true };
-  if (tone === 'accent') return { tint: 'var(--lg-fill)' };
+  if (tone === 'accent') return { tint: 'var(--control-focus)' };
   return {};
 }
 
@@ -142,7 +142,7 @@ export function GlassSegmented<T extends string>({
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const tab = width ? Math.floor((width - 4) / items.length) : 84;
+  const tab = width ? Math.floor((width - 4) / items.length) : 0;
   return (
     <div ref={box} className={`w-full ${className}`}>
       <SegmentedControl
