@@ -1,8 +1,8 @@
 'use client';
 
-import { forwardRef, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { forwardRef, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button, SegmentedControl, Select, type ButtonProps } from 'glisse';
+import { Button, Select, type ButtonProps } from 'glisse';
 
 export { Glass, SegmentedControl, Select, TabBar } from 'glisse';
 
@@ -114,9 +114,7 @@ export function GlassSelect({
 }
 
 /**
- * انتخاب‌گر چندگزینه‌ای شیشه‌ای (SegmentedControl در glisse) که تمام عرض را پر می‌کند.
- * glisse جای انگشتک را چپ‌به‌راست حساب می‌کند؛ پس با dir="ltr" و ترتیب معکوس،
- * گزینه اول در سمت راست می‌نشیند.
+ * انتخاب‌گر چندگزینه‌ای شیشه‌ای با لغزش نرم قرص سفید روی GPU (بدون پرش و چشمک در لمس).
  */
 export function GlassSegmented<T extends string>({
   items,
@@ -133,31 +131,57 @@ export function GlassSegmented<T extends string>({
   label?: string;
   className?: string;
 }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const tab = width ? Math.floor((width - 4) / items.length) : 0;
+  const selected = items.findIndex((it) => it.value === value);
+  const hadSelection = useRef(selected >= 0);
+  const animateSlide = hadSelection.current && selected >= 0;
+  useEffect(() => {
+    hadSelection.current = selected >= 0;
+  }, [selected]);
+
+  const count = Math.max(items.length, 1);
+  const height = HEIGHT[size];
+
   return (
-    <div ref={box} className={`w-full ${className}`}>
-      <SegmentedControl
-        dir="ltr"
-        aria-label={label}
-        items={[...items].reverse().map((it) => ({ value: it.value, label: <span dir="rtl">{it.label}</span> }))}
-        value={value}
-        onValueChange={(v) => onValueChange(v as T)}
-        className="glass-segmented"
+    <div
+      dir="rtl"
+      role="radiogroup"
+      aria-label={label}
+      className={`glass-capsule-track glass-segmented w-full ${className}`}
+      style={{ '--capsule-h': `${height}px`, '--capsule-count': count } as CSSProperties}
+    >
+      <span
+        aria-hidden
+        className={`glass-capsule-thumb${animateSlide ? '' : ' glass-capsule-thumb-instant'}`}
         style={{
-          '--lg-control-size': `${HEIGHT[size]}px`,
-          '--lg-tab-width': `${tab}px`,
-          visibility: width ? undefined : 'hidden',
-        } as CSSProperties}
+          opacity: selected >= 0 ? 1 : 0,
+          transform: `translate3d(${Math.max(selected, 0) * -100}%, 0, 0)`,
+        }}
       />
+      {items.map((it, idx) => {
+        const isSelected = idx === selected;
+        return (
+          <button
+            key={it.value}
+            type="button"
+            role="radio"
+            aria-checked={isSelected}
+            data-selected={isSelected ? '' : undefined}
+            onClick={() => onValueChange(it.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                e.preventDefault();
+                // در RTL کلید چپ یعنی گزینهٔ بعدی، کلید راست یعنی قبلی
+                const delta = e.key === 'ArrowLeft' ? 1 : -1;
+                const next = (idx + delta + items.length) % items.length;
+                onValueChange(items[next].value);
+              }
+            }}
+            className="glass-capsule-item"
+          >
+            <span className="glass-capsule-item-inner">{it.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
