@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { ArrowUpDown, BusFront, ChevronLeft, Flag, Footprints, Loader2, LocateFixed, Route, RotateCcw, TrainFront, TriangleAlert, Users, X } from 'lucide-react';
+import { ArrowUpDown, BusFront, ChevronLeft, Flag, Footprints, Loader2, LocateFixed, Minus, Plus, Route, RotateCcw, TrainFront, TriangleAlert, Users, X } from 'lucide-react';
 import { cachedMeta, loadMeta } from '@/lib/client';
 import { CROWDING_LEVELS, CROWDING_MAP, CROWD_COLORS, lineHeadline, lineShortName, type CrowdingLevel, type LineCrowding } from '@/lib/crowding';
 import { brtRoutes, brtPaths, brtStops, isBusStop } from '@/lib/brt-map';
@@ -130,7 +130,7 @@ export default function MetroMap() {
   const lineColor = (id: string) => {
     if (mode !== 'status') return realColor(id);
     const c = crowdOf.get(id);
-    return c ? CROWD_COLORS[c.level] : id.startsWith('brt-') ? '#475569' : NO_DATA;
+    return c ? CROWD_COLORS[c.level] : id.startsWith('brt-') ? '#0891b2' : '#64748b';
   };
   const colorOf = (s: MetaStation) => lineColor(s.lineIds[0] ?? '');
   const dashed = mode === 'status' ? (id: string) => !crowdOf.get(id)?.live : undefined;
@@ -488,25 +488,40 @@ export default function MetroMap() {
   );
 
   /* ---------- شلوغی و خرابی ---------- */
-  const reportButtons = (stationId?: string) => (
-    <div className="mt-2.5 grid grid-cols-2 gap-2">
-      <Link
-        href="/crowd"
-        className="flex min-h-11 items-center justify-center gap-1.5 rounded-2xl glass-action bg-blue-600 text-[13px] font-black text-white active:scale-[0.98]"
-      >
-        <Users size={16} aria-hidden />
-        شلوغی را بگو
-      </Link>
-      <Link
-        href={stationId ? `/report?station=${encodeURIComponent(stationId)}` : '/report'}
-        className="flex min-h-11 items-center justify-center gap-1.5 rounded-2xl glass-action text-[13px] font-black text-white active:scale-[0.98]"
-        style={{ background: ALERT }}
-      >
-        <TriangleAlert size={16} aria-hidden />
-        خرابی را بگو
-      </Link>
-    </div>
-  );
+  const reportButtons = (station: MetaStation) => {
+    const sid = reportId(station);
+    const lid = station.lineIds[0];
+    const crowdParams = new URLSearchParams();
+    if (lid) crowdParams.set('line', lid);
+    if (sid) crowdParams.set('station', sid);
+    const crowdHref = crowdParams.size ? `/crowd?${crowdParams}` : '/crowd';
+
+    const reportParams = new URLSearchParams();
+    if (sid) reportParams.set('station', sid);
+    if (lid) reportParams.set('line', lid);
+    if (isBusStop(station)) reportParams.set('mode', 'brt');
+    const reportHref = reportParams.size ? `/report?${reportParams}` : '/report';
+
+    return (
+      <div className="mt-2.5 grid grid-cols-2 gap-2">
+        <Link
+          href={crowdHref}
+          className="flex min-h-11 items-center justify-center gap-1.5 rounded-2xl glass-action bg-blue-600 text-[13px] font-black text-white active:scale-[0.98]"
+        >
+          <Users size={16} aria-hidden />
+          شلوغی را بگو
+        </Link>
+        <Link
+          href={reportHref}
+          className="flex min-h-11 items-center justify-center gap-1.5 rounded-2xl glass-action text-[13px] font-black text-white active:scale-[0.98]"
+          style={{ background: ALERT }}
+        >
+          <TriangleAlert size={16} aria-hidden />
+          خرابی را بگو
+        </Link>
+      </div>
+    );
+  };
 
   const crowdLabel = (id: string) => {
     const c = crowdOf.get(id);
@@ -573,7 +588,7 @@ export default function MetroMap() {
         </div>)}
       </div>
 
-      {mode === 'status' && reportButtons(reportId(selected))}
+      {mode === 'status' && reportButtons(selected)}
       <button
         type="button"
         onClick={() => routeTo(selected)}
@@ -586,49 +601,54 @@ export default function MetroMap() {
   );
 
   return (
-    // نقشه تا پایین صفحه می‌رود و نوار ناوبری شیشه‌ای روی آن شناور است
-    <main className="flex h-[100dvh] min-h-[32rem] flex-col">
-      <header className="glass-bar pt-safe z-30 shrink-0 border-b text-slate-950">
+    // نقشه تمام‌صفحه است و هدر و نوار ناوبری شیشه‌ای هر دو روی آن شناورند
+    <main className="relative flex h-[100dvh] min-h-[32rem] flex-col">
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-[500] pt-safe">
         <h1 className="sr-only">نقشه مترو و BRT تهران</h1>
-        <div className="mx-auto max-w-md px-3 py-2">
-          <GlassSegmented
-            label="نوع نقشه"
-            value={mode}
-            onValueChange={changeMode}
-            items={[
-              {
-                value: 'status',
-                label: (
-                  <span className="inline-flex items-center gap-1 text-xs font-bold">
-                    <TriangleAlert size={14} />
-                    شلوغی و خرابی
-                  </span>
-                ),
-              },
-              {
-                value: 'route',
-                label: (
-                  <span className="inline-flex items-center gap-1 text-xs font-bold">
-                    <Route size={14} />
-                    مسیریابی
-                  </span>
-                ),
-              },
-            ]}
-          />
+        <div className="mx-auto flex w-full max-w-md flex-col gap-2 px-4 pt-2.5">
+          <div className="pointer-events-auto min-w-0 w-full rounded-full shadow-[0_10px_28px_-12px_rgb(30_58_138/26%),0_2px_6px_rgb(15_23_42/6%)]">
+            <GlassSegmented
+              label="نوع نقشه"
+              size="touch"
+              value={mode}
+              onValueChange={changeMode}
+              items={[
+                {
+                  value: 'status',
+                  label: (
+                    <span className="inline-flex items-center gap-1.5 text-[13px] font-extrabold">
+                      <TriangleAlert size={15} />
+                      شلوغی و خرابی
+                    </span>
+                  ),
+                },
+                {
+                  value: 'route',
+                  label: (
+                    <span className="inline-flex items-center gap-1.5 text-[13px] font-extrabold">
+                      <Route size={15} />
+                      مسیریابی
+                    </span>
+                  ),
+                },
+              ]}
+            />
+          </div>
+          <div className="pointer-events-auto w-full">
+            <NetworkLayers value={network} onChange={next => {
+              if (network === next) return;
+              setNetwork(next);
+              setDirection(0);
+              setSelected(null);
+              setMessage(null);
+              if (next === 'brt') request.current?.abort();
+              if (busOnly && mode === 'route' && ends.from && ends.to && !plan && planState === 'loading') loadRoute(ends.from,ends.to);
+            }} />
+          </div>
         </div>
       </header>
 
       <div className="map-stage relative isolate flex-1">
-        <NetworkLayers value={network} onChange={next => {
-          if (network === next) return;
-          setNetwork(next);
-          setDirection(0);
-          setSelected(null);
-          setMessage(null);
-          if (next === 'brt') request.current?.abort();
-          if (busOnly && mode === 'route' && ends.from && ends.to && !plan && planState === 'loading') loadRoute(ends.from,ends.to);
-        }} />
         {meta ? (
           <MetroLeaflet
             stations={stations}
@@ -653,19 +673,40 @@ export default function MetroMap() {
           </div>
         )}
 
-        {/* پایین نقشه، بالای نوار ناوبری؛ دکمه‌ی موقعیت درست بالای کارت، دم دست شست */}
-        <div className="pointer-events-none absolute inset-x-3 bottom-[calc(var(--tab-bar-offset)+8px)] z-[500] mx-auto flex max-w-xl flex-col gap-2 [&>*]:pointer-events-auto">
-          <button
-            type="button"
-            onClick={locate}
-            aria-label={mode === 'route' && !busOnly ? 'نزدیک‌ترین ایستگاه به من مبدأ شود' : 'نزدیک‌ترین ایستگاه به من'}
-            className="flex h-12 w-12 items-center justify-center self-start rounded-full glass-frame glass-strong text-blue-700 active:scale-95"
-          >
-            {busy ? <Loader2 size={20} className="animate-spin" /> : <LocateFixed size={20} />}
-          </button>
-          {message && <p className="rounded-2xl glass-frame glass-strong px-3 py-2 text-center text-[12px] font-bold text-slate-600 shadow">{message}</p>}
-          {selected ? stationCard : mode === 'status' ? null : busOnly ? (
-            <div className={card}>
+        {/* پایین نقشه، بالای نوار ناوبری؛ دکمه‌ی موقعیت و زوم هم‌ردیف درست بالای کارت، دم دست شست */}
+        <div className="pointer-events-none absolute inset-x-4 bottom-[calc(var(--tab-bar-offset)+8px)] z-[500] mx-auto flex max-w-md flex-col gap-2">
+          <div className="pointer-events-none flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={locate}
+              aria-label={mode === 'route' && !busOnly ? 'نزدیک‌ترین ایستگاه به من مبدأ شود' : 'نزدیک‌ترین ایستگاه به من'}
+              className="pointer-events-auto app-header-pill flex h-12 w-12 items-center justify-center rounded-full text-blue-700 transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-[var(--control-focus)] focus-visible:outline-offset-2"
+            >
+              {busy ? <Loader2 size={20} className="animate-spin" /> : <LocateFixed size={20} />}
+            </button>
+            <div role="group" aria-label="بزرگ‌نمایی نقشه" dir="ltr" className="pointer-events-auto app-header-pill inline-flex h-12 items-center overflow-hidden rounded-full">
+              <button
+                type="button"
+                onClick={() => move({ zoomDelta: -1 })}
+                aria-label="کوچک‌نمایی"
+                className="flex h-12 w-12 items-center justify-center text-slate-800 transition-colors hover:bg-white/45 active:scale-95 focus-visible:outline-2 focus-visible:outline-[var(--control-focus)] focus-visible:outline-offset-[-2px]"
+              >
+                <Minus size={18} strokeWidth={2.25} aria-hidden />
+              </button>
+              <span aria-hidden className="h-5 w-px bg-slate-900/10" />
+              <button
+                type="button"
+                onClick={() => move({ zoomDelta: 1 })}
+                aria-label="بزرگ‌نمایی"
+                className="flex h-12 w-12 items-center justify-center text-slate-800 transition-colors hover:bg-white/45 active:scale-95 focus-visible:outline-2 focus-visible:outline-[var(--control-focus)] focus-visible:outline-offset-[-2px]"
+              >
+                <Plus size={18} strokeWidth={2.25} aria-hidden />
+              </button>
+            </div>
+          </div>
+          {message && <p className="pointer-events-auto rounded-2xl glass-frame glass-strong px-3 py-2 text-center text-[12px] font-bold text-slate-600 shadow">{message}</p>}
+          {selected ? <div className="pointer-events-auto">{stationCard}</div> : mode === 'status' ? null : busOnly ? (
+            <div className={`pointer-events-auto ${card}`}>
               <label className="block text-sm font-black text-slate-900" htmlFor="brt-direction">مسیر و جهت حرکت BRT</label>
               <select id="brt-direction" className="glass-field mt-2 min-h-11 w-full rounded-xl px-2 text-sm" value={direction}
                 onChange={e => {
@@ -679,7 +720,7 @@ export default function MetroMap() {
               </select>
               <p className="mt-2 text-xs text-slate-600">برای دیدن مسیر، جهت را انتخاب کن. زمان سفر فقط برای مترو محاسبه می‌شود.</p>
             </div>
-          ) : routePanel}
+          ) : <div className="pointer-events-auto">{routePanel}</div>}
         </div>
       </div>
     </main>

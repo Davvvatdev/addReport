@@ -200,7 +200,7 @@ export default function ReportWizard({
   // لینک/QR ایستگاه یا میانبُر سریع صفحه اول: /report?station=…&line=…&issue=…&mode=…
   useEffect(() => {
     if (!meta || deepLinkApplied.current) return;
-    if (!initialStation && !initialIssue && !initialMode) return;
+    if (!initialStation && !initialLine && !initialIssue && !initialMode) return;
     deepLinkApplied.current = true;
     /* eslint-disable react-hooks/set-state-in-effect */
     if (initialMode === 'metro' || initialMode === 'brt' || initialMode === 'bus') {
@@ -229,6 +229,12 @@ export default function ReportWizard({
         if (ln && (initialLine || st.lineIds.length === 1)) {
           setStep(preselectedIssue ? 3 : 2);
         }
+      }
+    } else if (initialLine) {
+      const ln = meta.lines.find((l) => l.id === initialLine);
+      if (ln) {
+        setMode(ln.mode === 'bus' ? 'brt' : ln.mode);
+        setLineId(ln.id);
       }
     }
     /* eslint-enable react-hooks/set-state-in-effect */

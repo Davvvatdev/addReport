@@ -36,45 +36,50 @@ export function AppHeader({
   children?: ReactNode;
 }) {
   const width = wide ? 'max-w-6xl' : 'max-w-md';
-  const backCls = `flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition active:scale-95 ${
-    dark ? 'text-[#e2e8f0] active:bg-white/10' : 'text-slate-700 hover:bg-slate-100'
+  const backCls = `flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-[var(--control-focus)] focus-visible:outline-offset-2 ${
+    dark ? 'bg-white/10 text-[#e2e8f0] hover:bg-white/15' : 'glass-control text-slate-700 hover:bg-white/80'
   }`;
+  const radius = children ? 'rounded-[24px]' : 'rounded-full';
   return (
-    <header
-      className={`sticky top-0 z-30 border-b pt-safe ${
-        dark ? 'glass-bar glass-bar-night text-white' : 'glass-bar text-slate-950'
-      }`}
-    >
-      <div className={`mx-auto flex h-16 w-full ${width} items-center gap-2.5 px-4`}>
-        {!hideBack &&
-          (onBack ? (
-            <button type="button" onClick={onBack} aria-label="بازگشت" className={backCls}>
-              <ArrowRight size={21} />
-            </button>
-          ) : (
-            <Link href={backHref} aria-label="بازگشت" className={backCls}>
-              <ArrowRight size={21} />
-            </Link>
-          ))}
-        {leading ??
-          (Icon && (
-            <span
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                dark ? 'bg-blue-500/15 text-blue-300' : 'bg-blue-50 text-blue-700'
-              }`}
-            >
-              <Icon size={20} />
-            </span>
-          ))}
-        <div className="min-w-0 flex-1">
-          {eyebrow && (
-            <p className={`truncate text-[11px] font-bold leading-4 ${dark ? 'text-[#94a3b8]' : 'text-slate-500'}`}>{eyebrow}</p>
-          )}
-          <h1 className="truncate text-lg font-black leading-7">{title}</h1>
+    <header className="pointer-events-none sticky top-0 z-30 pt-safe">
+      <div className={`mx-auto w-full ${width} px-4 pt-2.5 pb-1`}>
+        <div
+          className={`pointer-events-auto app-header-pill ${radius} ${
+            dark ? 'app-header-pill-night text-white' : 'text-slate-950'
+          }`}
+        >
+          <div className="flex min-h-[54px] items-center gap-2.5 px-2.5 py-1.5">
+            {!hideBack &&
+              (onBack ? (
+                <button type="button" onClick={onBack} aria-label="بازگشت" className={backCls}>
+                  <ArrowRight size={19} />
+                </button>
+              ) : (
+                <Link href={backHref} aria-label="بازگشت" className={backCls}>
+                  <ArrowRight size={19} />
+                </Link>
+              ))}
+            {leading ??
+              (Icon && (
+                <span
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+                    dark ? 'bg-blue-500/20 text-blue-300' : 'bg-blue-500/12 text-blue-700'
+                  }`}
+                >
+                  <Icon size={18} />
+                </span>
+              ))}
+            <div className="min-w-0 flex-1 pe-1">
+              {eyebrow && (
+                <p className={`truncate text-[11px] font-bold leading-4 ${dark ? 'text-[#94a3b8]' : 'text-slate-500'}`}>{eyebrow}</p>
+              )}
+              <h1 className="truncate text-[16px] font-black leading-6 tracking-[-0.015em]">{title}</h1>
+            </div>
+            {action && <div className="flex shrink-0 items-center gap-1.5">{action}</div>}
+          </div>
+          {children && <div className="px-3 pb-3 pt-0.5">{children}</div>}
         </div>
-        {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
       </div>
-      {children && <div className={`mx-auto w-full ${width} px-4 pb-3`}>{children}</div>}
     </header>
   );
 }

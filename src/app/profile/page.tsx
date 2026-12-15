@@ -156,22 +156,21 @@ export default function ProfilePage() {
     <main className="app-bg min-h-screen">
       <AppHeader
         hideBack
-        title="کارنامه شهروندی"
-        eyebrow="دیده‌بان حمل‌ونقل تهران"
+        title="پروفایل"
         icon={UserRound}
         action={
           <>
             {account === null && (
-              <GlassLink href="/login" tone="accent" icon={<LogIn size={16} />}>
+              <GlassLink href="/login" tone="accent" size="md" style={{ '--lg-control-size': '36px' } as React.CSSProperties} icon={<LogIn size={15} />}>
                 ورود
               </GlassLink>
             )}
             {account && (
-              <GlassButton onClick={() => logout()} title={`خروج از حساب ${account.username}`} icon={<LogOut size={16} />}>
+              <GlassButton onClick={() => logout()} size="md" style={{ '--lg-control-size': '36px' } as React.CSSProperties} title={`خروج از حساب ${account.username}`} icon={<LogOut size={15} />}>
                 خروج
               </GlassButton>
             )}
-            <GlassButton onClick={() => setShowSettings(true)} aria-label="تنظیمات (تم و پروفایل)" icon={<Settings size={19} />} />
+            <GlassButton onClick={() => setShowSettings(true)} size="md" style={{ '--lg-control-size': '36px' } as React.CSSProperties} aria-label="تنظیمات (تم و پروفایل)" icon={<Settings size={17} />} />
           </>
         }
       />

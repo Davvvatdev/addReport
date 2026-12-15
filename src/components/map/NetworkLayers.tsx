@@ -1,4 +1,7 @@
+'use client';
+
 import { BusFront, Layers, TrainFront } from 'lucide-react';
+import { GlassSegmented } from '@/components/glass';
 
 export type Network = 'metro' | 'brt' | 'both';
 const options = [
@@ -9,13 +12,22 @@ const options = [
 
 export default function NetworkLayers({ value, onChange }: { value: Network; onChange: (network: Network) => void }) {
   return (
-    <div role="group" aria-label="لایه‌های نقشه" className="glass-frame glass-strong absolute top-3 right-3 z-[490] flex rounded-full p-1 shadow-md">
-      {options.map(([id, label, Icon]) => (
-        <button key={id} type="button" aria-pressed={id === value} onClick={() => onChange(id)}
-          className={`flex min-h-10 items-center justify-center gap-1 rounded-full px-3 text-xs font-black transition-colors ${id === value ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700'}`}>
-          <Icon size={16} aria-hidden />{label}
-        </button>
-      ))}
+    <div className="rounded-full shadow-[0_10px_28px_-12px_rgb(30_58_138/26%),0_2px_6px_rgb(15_23_42/6%)]">
+      <GlassSegmented
+        label="لایه‌های نقشه"
+        size="lg"
+        value={value}
+        onValueChange={onChange}
+        items={options.map(([id, label, Icon]) => ({
+          value: id,
+          label: (
+            <span className="inline-flex items-center gap-1.5 text-[12.5px] font-extrabold">
+              <Icon size={15} aria-hidden />
+              {label}
+            </span>
+          ),
+        }))}
+      />
     </div>
   );
 }

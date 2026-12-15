@@ -34,17 +34,17 @@ export default function HomeStatusPill() {
 
   if (!online) {
     return (
-      <span role="status" className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-800 ring-1 ring-amber-200">
-        <CloudOff size={12} aria-hidden />
-        {pending > 0 ? `آفلاین · ${toFa(pending)} در صف` : 'آفلاین · ذخیره روی گوشی'}
+      <span role="status" className="app-header-badge bg-amber-500/12 text-amber-800 ring-1 ring-amber-500/25">
+        <CloudOff size={13} aria-hidden />
+        {pending > 0 ? `آفلاین (${toFa(pending)})` : 'آفلاین'}
       </span>
     );
   }
 
   return (
-    <span role="status" className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200">
-      <Wifi size={12} aria-hidden />
-      {pending > 0 ? `در حال ارسال ${toFa(pending)} گزارش` : 'آنلاین'}
+    <span role="status" className="app-header-badge bg-emerald-500/12 text-emerald-700 ring-1 ring-emerald-500/25">
+      <Wifi size={13} aria-hidden />
+      {pending > 0 ? `ارسال ${toFa(pending)} گزارش` : 'آنلاین'}
     </span>
   );
 }

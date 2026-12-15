@@ -1,17 +1,17 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { TrainFront } from 'lucide-react';
+import { Route } from 'lucide-react';
 import TrainsHub from '@/components/trains/TrainsHub';
 import { AppHeader, PAGE_BODY } from '@/components/ui';
 
 export const metadata: Metadata = {
-  title: 'زمان رسیدن قطار مترو | دیده‌بان حمل‌ونقل تهران',
+  title: 'مسیریابی و زمان قطار | دیده‌بان حمل‌ونقل تهران',
 };
 
 export default function TrainsPage() {
   return (
     <main className="app-bg min-h-screen">
-      <AppHeader title="زمان قطار" eyebrow="طبق برنامهٔ حرکت متروی تهران" icon={TrainFront} />
+      <AppHeader hideBack title="مسیریابی و قطار" icon={Route} />
       <div className={PAGE_BODY}>
         <Suspense>
           <TrainsHub />

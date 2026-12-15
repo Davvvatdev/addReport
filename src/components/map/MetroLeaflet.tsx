@@ -17,6 +17,7 @@ export type MapFocus = {
   key: number;
   center?: [number, number];
   zoom?: number;
+  zoomDelta?: number;
   bounds?: [number, number][];
   /** فضای پایین نقشه که کارت رویش است (پیکسل) */
   padBottom?: number;
@@ -69,7 +70,10 @@ function Mover({ focus }: { focus: MapFocus | null }) {
     if (!focus) return;
     // Leaflet بعد از flyTo جای برچسب‌های ثابت را به‌روز نمی‌کند؛ آخر حرکت دستی جابه‌جا شوند
     map.once('moveend', () => map.eachLayer((l) => l.getTooltip()?.update()));
-    if (focus.bounds?.length)
+    if (focus.zoomDelta) {
+      if (focus.zoomDelta > 0) map.zoomIn(focus.zoomDelta);
+      else map.zoomOut(-focus.zoomDelta);
+    } else if (focus.bounds?.length)
       map.flyToBounds(L.latLngBounds(focus.bounds), {
         paddingTopLeft: [40, 50],
         paddingBottomRight: [40, Math.min(focus.padBottom ?? 40, Math.max(40, map.getSize().y - 138))],
@@ -139,7 +143,7 @@ export default function MetroLeaflet({
       <MapContainer
         center={TEHRAN}
         zoom={12}
-        zoomControl
+        zoomControl={false}
         doubleClickZoom={false}
         attributionControl={false}
         maxZoom={19}
@@ -151,33 +155,51 @@ export default function MetroLeaflet({
         <Mover focus={focus} />
         <Events onZoom={setZoom} onEmpty={onPoint} />
 
-        {/* خطوط: یک لایه‌ی سفید زیر هر خط تا روی نقشه خوانا باشد */}
+        {/* خطوط: یک لایه‌ی سفید زیر هر خط تا روی نقشه خوانا باشد؛ BRT زیر مترو کشیده می‌شود */}
         <Pane name="network-halo" style={{ zIndex: 380, pointerEvents: 'none' }}>
-          {paths.map((p, i) => (
-            <Polyline
-              key={`halo-${p.lineId}-${i}`}
-              positions={p.points}
-              pathOptions={{ color: '#ffffff', weight: 9, opacity: dim([p.lineId]) ? 0.3 : 0.9, lineCap: 'round', lineJoin: 'round' }}
-              interactive={false}
-            />
-          ))}
+          {[...paths]
+            .sort((a, b) => Number(!a.lineId.startsWith('brt-')) - Number(!b.lineId.startsWith('brt-')))
+            .map((p, i) => {
+              const isBrt = p.lineId.startsWith('brt-');
+              return (
+                <Polyline
+                  key={`halo-${p.lineId}-${i}`}
+                  positions={p.points}
+                  pathOptions={{
+                    color: '#ffffff',
+                    weight: isBrt ? 5.5 : 9.5,
+                    opacity: dim([p.lineId]) ? 0.25 : isBrt ? 0.72 : 0.92,
+                    lineCap: 'round',
+                    lineJoin: 'round',
+                  }}
+                  interactive={false}
+                />
+              );
+            })}
         </Pane>
         <Pane name="network-line" style={{ zIndex: 390, pointerEvents: 'none' }}>
-          {paths.map((p, i) => (
-            <Polyline
-              key={`line-${p.lineId}-${i}`}
-              positions={p.points}
-              pathOptions={{
-                color: lineColor(p.lineId),
-                weight: p.lineId.startsWith('brt-') ? 3.5 : 5,
-                opacity: dim([p.lineId]) ? 0.18 : 1,
-                lineCap: 'round',
-                lineJoin: 'round',
-                dashArray: dashed?.(p.lineId) ? '2 9' : undefined,
-              }}
-              interactive={false}
-            />
-          ))}
+          {[...paths]
+            .sort((a, b) => Number(!a.lineId.startsWith('brt-')) - Number(!b.lineId.startsWith('brt-')))
+            .map((p, i) => {
+              const isBrt = p.lineId.startsWith('brt-');
+              const noLive = Boolean(dashed?.(p.lineId));
+              // خطوط پیوسته و صاف (بدون خط‌چین) تا نقطهٔ ایستگاه‌ها کاملاً خوانا بمانند؛ تفکیک مترو و BRT با ضخامت، رنگ و شکل ایستگاه است
+              const baseOpacity = isBrt ? (noLive ? 0.68 : 0.85) : noLive ? 0.78 : 1;
+              return (
+                <Polyline
+                  key={`line-${p.lineId}-${i}`}
+                  positions={p.points}
+                  pathOptions={{
+                    color: lineColor(p.lineId),
+                    weight: isBrt ? 3 : 5.5,
+                    opacity: dim([p.lineId]) ? 0.18 : baseOpacity,
+                    lineCap: 'round',
+                    lineJoin: 'round',
+                  }}
+                  interactive={false}
+                />
+              );
+            })}
         </Pane>
 
         {/* مسیر پیشنهادی روی همه‌ی خطوط */}
@@ -207,26 +229,34 @@ export default function MetroLeaflet({
           />
         ))}
 
-        {/* ایستگاه‌های نشانه‌دار آخر کشیده می‌شوند تا روی بقیه بیایند */}
+        {/* ایستگاه‌های مترو روی BRT و ایستگاه‌های نشانه‌دار آخر کشیده می‌شوند */}
         {[...stations]
-          .sort((a, b) => Number(!!marks[a.id]) - Number(!!marks[b.id]))
+          .sort((a, b) => {
+            const rank = (s: MetaStation) => (marks[s.id] ? 3 : s.id === selectedId ? 2 : s.id.startsWith('osm-') ? 0 : 1);
+            return rank(a) - rank(b);
+          })
           .map((s) => {
             const mark = marks[s.id];
             const ms = mark ? MARK_STYLE[mark] : null;
             const active = s.id === selectedId;
             const faded = !mark && dim(s.lineIds);
+            const isBrt = s.id.startsWith('osm-');
+            const brtRadius = zoom >= 15 ? 5.2 : zoom >= 13 ? 4.4 : 3.6;
+            const radius = ms ? ms.radius : active ? 9 : isBrt ? brtRadius : s.isInterchange ? 6.8 : 5;
+            const strokeColor = ms ? ms.border : active ? '#0f172a' : isBrt ? '#ffffff' : s.isInterchange ? '#0f172a' : colorOf(s);
+            const fillColor = ms ? ms.fill : isBrt ? colorOf(s) : '#ffffff';
             return (
               <CircleMarker
                 key={s.id}
                 center={[s.lat!, s.lng!]}
                 bubblingMouseEvents={false}
-                radius={ms ? ms.radius : active ? 9 : s.isInterchange ? 6 : 4.5}
+                radius={radius}
                 pathOptions={{
-                  color: ms ? ms.border : active ? '#0f172a' : s.isInterchange ? '#0f172a' : colorOf(s),
-                  weight: ms ? 3.5 : active ? 3.5 : 2.5,
-                  fillColor: ms ? ms.fill : '#ffffff',
+                  color: strokeColor,
+                  weight: ms ? 3.5 : active ? 3.5 : isBrt ? 1.8 : 2.6,
+                  fillColor,
                   opacity: faded ? 0.25 : 1,
-                  fillOpacity: faded ? 0.5 : 1,
+                  fillOpacity: faded ? 0.45 : 1,
                 }}
                 eventHandlers={{
                   click: (e) => {

@@ -573,6 +573,43 @@ body::before {
 .glass-strong { background-color: var(--panel-raised); }
 .glass-bar-night { background-color: rgb(9 22 48 / 86%); border-color: rgb(255 255 255 / 14%); }
 
+/* کپسول شیشه‌ای شناور بالا، قرینهٔ تب‌بار پایین */
+.app-header-pill {
+  background-color: var(--panel-raised);
+  -webkit-backdrop-filter: blur(22px) saturate(1.8);
+  backdrop-filter: blur(22px) saturate(1.8);
+  border: 1px solid var(--panel-border);
+  box-shadow:
+    inset 0 1px 0 var(--panel-light),
+    0 10px 28px -12px rgb(30 58 138 / 24%),
+    0 2px 6px rgb(15 23 42 / 5%);
+}
+:root[data-theme="dark"]:not(:has(.theme-day)) .app-header-pill {
+  box-shadow:
+    inset 0 1px 0 var(--panel-light),
+    0 14px 32px -14px rgb(0 0 0 / 72%),
+    0 2px 6px rgb(0 0 0 / 35%);
+}
+.app-header-pill-night {
+  background-color: rgb(9 22 48 / 86%);
+  border-color: rgb(255 255 255 / 14%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 12%),
+    0 14px 32px -14px rgb(0 0 0 / 72%);
+}
+.app-header-badge {
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 9999px;
+  padding-inline: 12px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: inset 0 1px 0 var(--panel-light);
+}
+
 /* کنترل‌های کوچک از مات‌شدگی کارت والد استفاده می‌کنند. */
 @layer components {
   .glass-control, .glass-field {
@@ -606,12 +643,12 @@ body::before {
     --lg-glass: var(--surface);
     --glass-sky: var(--background);
   }
-  .glass-frame, .glass-bar { -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .glass-bar-night { background: #0f172a; }
+  .glass-frame, .glass-bar, .app-header-pill { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass-bar-night, .app-header-pill-night { background: #0f172a; }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass-frame, .glass-bar { background-color: var(--surface); }
-  .glass-bar-night { background: #0f172a; }
+  .glass-frame, .glass-bar, .app-header-pill { background-color: var(--surface); }
+  .glass-bar-night, .app-header-pill-night { background: #0f172a; }
 }
 
 /* ══ نقشه شیشه‌ای ══ */
@@ -628,33 +665,56 @@ body::before {
 .station-tag-dot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; }
 
 .map-stage .leaflet-container { font-family: inherit; }
-/* کنترل‌ها بالای نوار ناوبری شناور */
+/* کنترل‌ها بالای نوار ناوبری شناور و هم‌تراز با ردیف دوم هدر نقشه */
 .map-stage .leaflet-bottom { bottom: calc(6.25rem + env(safe-area-inset-bottom)); }
-.map-stage .leaflet-top.leaflet-left { top: 4px; left: 4px; }
+.map-stage .leaflet-top.leaflet-left {
+  top: calc(env(safe-area-inset-top) + 4.125rem);
+  left: max(16px, calc(50% - 14rem + 16px));
+}
+.map-stage .leaflet-top.leaflet-left .leaflet-control {
+  margin: 0;
+}
 
 .map-stage .leaflet-bar,
 .map-stage .leaflet-control-attribution,
 .leaflet-popup-content-wrapper {
-  -webkit-backdrop-filter: blur(18px) saturate(1.8);
-  backdrop-filter: blur(18px) saturate(1.8);
+  -webkit-backdrop-filter: blur(22px) saturate(1.8);
+  backdrop-filter: blur(22px) saturate(1.8);
 }
 .map-stage .leaflet-bar {
-  border: 1px solid rgb(255 255 255 / 0.8) !important;
-  border-radius: 999px;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  height: 38px;
+  border: 1px solid var(--panel-border) !important;
+  border-radius: 9999px;
   overflow: hidden;
-  background: rgb(255 255 255 / 0.6);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 8px 22px -12px rgb(30 58 138 / 0.35);
+  background: var(--panel-raised);
+  box-shadow: inset 0 1px 0 var(--panel-light), 0 10px 28px -12px rgb(30 58 138 / 24%), 0 2px 6px rgb(15 23 42 / 5%);
 }
 .map-stage .leaflet-bar a {
   width: 38px;
-  height: 38px;
-  line-height: 38px;
+  height: 36px;
+  line-height: 35px;
   background: transparent;
-  color: #0f172a;
-  border-bottom-color: rgb(15 23 42 / 0.08);
-  font-weight: 500;
+  color: var(--color-slate-800);
+  border-bottom: 0;
+  font-size: 17px;
+  font-weight: 600;
 }
-.map-stage .leaflet-bar a:hover { background: rgb(255 255 255 / 0.5); }
+.map-stage .leaflet-bar a:first-child {
+  border-left: 1px solid rgb(15 23 42 / 0.08);
+}
+.map-stage .leaflet-bar a:hover { background: rgb(255 255 255 / 0.55); }
+:root[data-theme="dark"]:not(:has(.theme-day)) .map-stage .leaflet-bar a {
+  color: #e2e8f0;
+}
+:root[data-theme="dark"]:not(:has(.theme-day)) .map-stage .leaflet-bar a:first-child {
+  border-left-color: rgb(255 255 255 / 0.12);
+}
+:root[data-theme="dark"]:not(:has(.theme-day)) .map-stage .leaflet-bar a:hover {
+  background: rgb(255 255 255 / 0.1);
+}
 .map-stage .leaflet-control-attribution {
   margin: 0 8px 4px 0 !important;
   padding: 1px 8px;
@@ -706,6 +766,47 @@ body::before {
 :root[data-theme="dark"]:not(:has(.theme-day)) .leaflet-popup-content-wrapper { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 18px 40px -16px rgb(0 0 0 / 0.8); }
 :root[data-theme="dark"]:not(:has(.theme-day)) .leaflet-container a.leaflet-popup-close-button { color: #94a3b8; }
 :root[data-theme="dark"]:not(:has(.theme-day)) .station-pin { border-color: rgb(15 23 42 / 0.9); }
+
+/* ── تب‌بار اصلی: هم‌جنس کپسول شیشه‌ای بالای نقشه (GlassSegmented) ── */
+.app-tab-bar {
+  --lg-tab-inset: 3px;
+  --lg-tab-selected: var(--control-focus);
+  box-shadow: 0 10px 28px -12px rgb(30 58 138 / 26%), 0 2px 6px rgb(15 23 42 / 6%);
+}
+.app-tab-bar > .lg-tab-bar-glass {
+  background-image: var(--lg-rim, none), linear-gradient(var(--lg-segment-track) 0 0);
+}
+.app-tab-bar .lg-tab-tint {
+  background-color: var(--lg-segment-thumb);
+  box-shadow: var(--control-shadow);
+  color: var(--control-focus);
+}
+.app-tab-bar[data-lifted] .lg-tab-tint {
+  background-color: transparent;
+  box-shadow: none;
+}
+.app-tab-bar .lg-tab-lens::before {
+  content: none;
+}
+.app-tab-bar[data-lifted] .lg-tab-lens.lg-glass {
+  background-color: var(--lg-segment-lens);
+}
+.app-tab-bar[data-icons] .lg-tab,
+.app-tab-bar[data-icons] .lg-tab:hover {
+  color: var(--lg-segment-label);
+}
+.app-tab-bar[data-icons] :is(.lg-tab, .lg-tab-copy) {
+  gap: 2px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.app-tab-bar[data-icons] .lg-tab-row .lg-tab-copy {
+  font-weight: 800;
+}
+.app-tab-bar[data-icons] .lg-tab-icon > svg {
+  width: 22px;
+  height: 22px;
+}
 
 /* ── تب‌بار: موج لمس و موج بارگذاری ── */
 .app-tab-bar a { position: relative; }

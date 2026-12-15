@@ -34,7 +34,15 @@ function statusFor(line: LineCrowding | undefined, direction: string | null): { 
   return { d: loose ?? null, approx: !!loose };
 }
 
-export default function CrowdHub({ initialLines }: { initialLines: LineCrowding[] }) {
+export default function CrowdHub({
+  initialLines,
+  initialLine,
+  initialStation,
+}: {
+  initialLines: LineCrowding[];
+  initialLine?: string;
+  initialStation?: string;
+}) {
   const [meta, setMeta] = useState<Meta | null>(null);
   const [board, setBoard] = useState<LineCrowding[]>(initialLines);
   const [updatedAt, setUpdatedAt] = useState(() => new Date().toISOString());
@@ -58,6 +66,7 @@ export default function CrowdHub({ initialLines }: { initialLines: LineCrowding[
   const [error, setError] = useState<string | null>(null);
   const topRef = useRef<HTMLElement>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
+  const initializedRef = useRef(false);
 
   // پیام ثبت زیر دکمه‌هاست؛ آن را جلوی چشم بیاور تا زیر نوار پایین گم نشود
   useEffect(() => {
@@ -67,6 +76,28 @@ export default function CrowdHub({ initialLines }: { initialLines: LineCrowding[
   useEffect(() => {
     const apply = (m: Meta) => {
       setMeta(m);
+      if (initializedRef.current) return;
+      initializedRef.current = true;
+
+      const requestedStation = initialStation ? m.stations.find((s) => s.id === initialStation) : undefined;
+      const requestedLine =
+        (initialLine && m.lines.find((l) => l.id === initialLine && (!requestedStation || requestedStation.lineIds.includes(l.id)))) ||
+        (requestedStation && m.lines.find((l) => requestedStation.lineIds.includes(l.id))) ||
+        (initialLine && m.lines.find((l) => l.id === initialLine));
+
+      if (requestedLine) {
+        setLineId(requestedLine.id);
+        setDirection(null);
+        setConfirming(false);
+        setPicking(false);
+        setBoardGroup(groupOf(requestedLine.mode));
+        if (requestedStation && requestedStation.lineIds.includes(requestedLine.id)) {
+          setStationId(requestedStation.id);
+        }
+        writeLastLine({ lineId: requestedLine.id, direction: null });
+        return;
+      }
+
       const last = readLastLine();
       const found = last && m.lines.find((l) => l.id === last.lineId);
       if (found) {
@@ -81,7 +112,7 @@ export default function CrowdHub({ initialLines }: { initialLines: LineCrowding[
     const cached = cachedMeta();
     if (cached) queueMicrotask(() => apply(cached));
     loadMeta().then((m) => m && apply(m));
-  }, []);
+  }, [initialLine, initialStation]);
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
@@ -123,6 +154,10 @@ export default function CrowdHub({ initialLines }: { initialLines: LineCrowding[
       .filter((s) => s.lineIds.includes(lineId))
       .sort((a, b) => (a.lineOrders?.[lineId] ?? 999) - (b.lineOrders?.[lineId] ?? 999));
   }, [meta, lineId]);
+  const selectedStation = useMemo(
+    () => (stationId ? lineStations.find((s) => s.id === stationId) ?? null : null),
+    [lineStations, stationId],
+  );
 
   function choose(id: string, dir: string | null, nearStation?: string) {
     setLineId(id);
@@ -237,7 +272,10 @@ export default function CrowdHub({ initialLines }: { initialLines: LineCrowding[
             <div className="flex items-center justify-between gap-2">
               <p className="flex min-w-0 items-center gap-2 text-[15px] font-black text-slate-900">
                 <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: metaLine?.color ?? line?.color ?? '#3b82f6' }} />
-                <span className="truncate">{line?.shortName ?? metaLine?.name.split('(')[0].trim()}</span>
+                <span className="truncate">
+                  {line?.shortName ?? metaLine?.name.split('(')[0].trim()}
+                  {selectedStation && <span className="font-bold text-slate-500"> · {selectedStation.name}</span>}
+                </span>
               </p>
               <button
                 type="button"
@@ -275,7 +313,11 @@ export default function CrowdHub({ initialLines }: { initialLines: LineCrowding[
               >
                 <span>
                   ایستگاه و واگن (اختیاری)
-                  {(stationId || car !== 'any') && <span className="mr-1 text-blue-600">· تنظیم شد</span>}
+                  {selectedStation ? (
+                    <span className="mr-1 text-blue-600">· {selectedStation.name}</span>
+                  ) : car !== 'any' ? (
+                    <span className="mr-1 text-blue-600">· تنظیم شد</span>
+                  ) : null}
                 </span>
                 <ChevronDown size={16} className={`transition ${showDetails ? 'rotate-180' : ''}`} aria-hidden />
               </button>
