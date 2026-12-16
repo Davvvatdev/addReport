@@ -24,7 +24,7 @@ export async function GET() {
       status: true,
       station: { select: { id: true, name: true } },
       line: { select: { color: true } },
-      subcategory: { select: { titleFa: true } },
+      subcategory: { select: { titleFa: true, isOther: true } },
     },
   });
 
@@ -43,7 +43,9 @@ export async function GET() {
 
   for (const r of reports) {
     if (!r.stationId || !r.station) continue;
-    let entry = byStation.get(r.stationId);
+    // تجمیع بر اساس نام ایستگاه تا ایستگاه‌های همنام در خطوط یا شناسه‌های مختلف جدا نشوند
+    const key = r.station.name.trim();
+    let entry = byStation.get(key);
     if (!entry) {
       entry = {
         id: r.station.id,
@@ -54,13 +56,13 @@ export async function GET() {
         lineColor: r.line?.color ?? null,
         issues: new Map(),
       };
-      byStation.set(r.stationId, entry);
+      byStation.set(key, entry);
     }
     entry.total += 1;
     if (r.status === 'resolved') entry.resolved += 1;
     else if (r.status !== 'rejected') entry.open += 1;
     if (!entry.lineColor && r.line?.color) entry.lineColor = r.line.color;
-    const issueTitle = r.subcategory?.titleFa;
+    const issueTitle = r.subcategory?.isOther ? 'سایر موارد' : r.subcategory?.titleFa;
     if (issueTitle) {
       entry.issues.set(issueTitle, (entry.issues.get(issueTitle) ?? 0) + 1);
     }

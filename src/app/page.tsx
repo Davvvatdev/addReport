@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import Image from 'next/image';
 import { prisma } from '@/lib/prisma';
 import { getCrowdingBoard } from '@/lib/crowding-server';
@@ -71,10 +70,29 @@ export default async function Home() {
           )}
         </Section>
 
-        <footer className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pb-2 text-[12px] text-slate-400">
-          <Link href="/public/stats" className="hover:text-slate-700">آمار و داده باز</Link>
-          <Link href="/privacy" className="hover:text-slate-700">حریم خصوصی</Link>
-          <Link href="/feedback" className="hover:text-slate-700">نظرسنجی</Link>
+        <footer dir="ltr" className="space-y-1.5 pb-2 text-center text-xs text-slate-500">
+          <p className="leading-6">
+            Built by{' '}
+            <a
+              href="https://t.me/sothesom"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-slate-700 underline underline-offset-4 hover:text-blue-600"
+            >
+              Sothesom
+            </a>{' '}
+            · Co-founder{' '}
+            <a
+              href="https://davvvat.ir"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-slate-700 underline underline-offset-4 hover:text-blue-600"
+            >
+              Davvvat
+            </a>
+          </p>
+          <p className="text-[11px] font-medium text-slate-400">Beta 1.1.7</p>
+          <p className="text-[11px] font-bold text-slate-500">Made in Iran 🇮🇷</p>
         </footer>
       </div>
     </main>

@@ -18,7 +18,7 @@ const items = [
 export default function PrivacyPage() {
   return (
     <main className="app-bg min-h-screen">
-      <AppHeader title="حریم خصوصی" eyebrow="به زبان ساده" icon={ShieldCheck} />
+      <AppHeader title="حریم خصوصی" eyebrow="به زبان ساده" icon={ShieldCheck} backHref="/profile" backPosition="end" />
       <div className={`${PAGE_BODY} space-y-3`}>
         {items.map(([t, d]) => (
           <Surface key={t} className="p-4">
@@ -26,7 +26,7 @@ export default function PrivacyPage() {
             <p className="text-sm leading-7 text-slate-600">{d}</p>
           </Surface>
         ))}
-        <GlassLink href="/" size="touch" block>بازگشت</GlassLink>
+        <GlassLink href="/profile" size="touch" block>بازگشت</GlassLink>
       </div>
     </main>
   );

@@ -675,6 +675,23 @@ export default function MetroMap() {
 
         {/* پایین نقشه، بالای نوار ناوبری؛ دکمه‌ی موقعیت و زوم هم‌ردیف درست بالای کارت، دم دست شست */}
         <div className="pointer-events-none absolute inset-x-4 bottom-[calc(var(--tab-bar-offset)+8px)] z-[500] mx-auto flex max-w-md flex-col gap-2">
+          {mode === 'status' && !selected && (
+            <div
+              aria-label="راهنمای رنگ شلوغی خطوط"
+              className="pointer-events-auto app-header-pill mx-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full px-3.5 py-1.5 text-[11px] font-bold text-slate-700"
+            >
+              {CROWDING_LEVELS.map((lv) => (
+                <span key={lv.id} className="inline-flex items-center gap-1">
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: CROWD_COLORS[lv.id] }} aria-hidden />
+                  {lv.label}
+                </span>
+              ))}
+              <span className="inline-flex items-center gap-1 text-slate-500">
+                <span className="h-2.5 w-2.5 rounded-full bg-slate-500" aria-hidden />
+                بدون گزارش
+              </span>
+            </div>
+          )}
           <div className="pointer-events-none flex items-center justify-between gap-2">
             <button
               type="button"

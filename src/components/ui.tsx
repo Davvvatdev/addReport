@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ComponentType, ReactNode } from 'react';
-import { ArrowRight, CircleCheck, Info, ShieldAlert, TriangleAlert, type LucideProps } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CircleCheck, Info, ShieldAlert, TriangleAlert, type LucideProps } from 'lucide-react';
 
 type Icon = ComponentType<LucideProps>;
 
@@ -13,6 +13,7 @@ export function AppHeader({
   title,
   eyebrow,
   backHref = '/',
+  backPosition = 'start',
   onBack,
   icon: Icon,
   leading,
@@ -25,6 +26,8 @@ export function AppHeader({
   title: ReactNode;
   eyebrow?: ReactNode;
   backHref?: string;
+  /** جای دکمهٔ بازگشت: start (راست در RTL) یا end (چپ در RTL) */
+  backPosition?: 'start' | 'end';
   onBack?: () => void;
   icon?: Icon;
   leading?: ReactNode;
@@ -39,6 +42,18 @@ export function AppHeader({
   const backCls = `flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-[var(--control-focus)] focus-visible:outline-offset-2 ${
     dark ? 'bg-white/10 text-[#e2e8f0] hover:bg-white/15' : 'glass-control text-slate-700 hover:bg-white/80'
   }`;
+  const BackIcon = backPosition === 'end' ? ArrowLeft : ArrowRight;
+  const backButton =
+    !hideBack &&
+    (onBack ? (
+      <button type="button" onClick={onBack} aria-label="بازگشت" className={backCls}>
+        <BackIcon size={19} />
+      </button>
+    ) : (
+      <Link href={backHref} aria-label="بازگشت" className={backCls}>
+        <BackIcon size={19} />
+      </Link>
+    ));
   const radius = children ? 'rounded-[24px]' : 'rounded-full';
   return (
     <header className="pointer-events-none sticky top-0 z-30 pt-safe">
@@ -49,16 +64,7 @@ export function AppHeader({
           }`}
         >
           <div className="flex min-h-[54px] items-center gap-2.5 px-2.5 py-1.5">
-            {!hideBack &&
-              (onBack ? (
-                <button type="button" onClick={onBack} aria-label="بازگشت" className={backCls}>
-                  <ArrowRight size={19} />
-                </button>
-              ) : (
-                <Link href={backHref} aria-label="بازگشت" className={backCls}>
-                  <ArrowRight size={19} />
-                </Link>
-              ))}
+            {backPosition === 'start' && backButton}
             {leading ??
               (Icon && (
                 <span
@@ -76,6 +82,7 @@ export function AppHeader({
               <h1 className="truncate text-[16px] font-black leading-6 tracking-[-0.015em]">{title}</h1>
             </div>
             {action && <div className="flex shrink-0 items-center gap-1.5">{action}</div>}
+            {backPosition === 'end' && backButton}
           </div>
           {children && <div className="px-3 pb-3 pt-0.5">{children}</div>}
         </div>

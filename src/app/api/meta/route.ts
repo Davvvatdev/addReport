@@ -5,15 +5,23 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 export const fetchCache = 'force-no-store';
 
+const lineOrder = (l: { id: string; mode: string }) => {
+  const modeRank = l.mode === 'metro' ? 0 : l.mode === 'brt' ? 1 : 2;
+  const num = Number(l.id.replace(/\D/g, '')) || 999;
+  return modeRank * 1000 + num;
+};
+
 export async function GET() {
   const [categories, lines, stations] = await Promise.all([
     prisma.category.findMany({
       orderBy: { sortOrder: 'asc' },
       include: { subcategories: { orderBy: { sortOrder: 'asc' } } },
     }),
-    prisma.line.findMany({ orderBy: { name: 'asc' } }),
+    prisma.line.findMany(),
     prisma.station.findMany({ orderBy: { sortOrder: 'asc' } }),
   ]);
+
+  const sortedLines = [...lines].sort((a, b) => lineOrder(a) - lineOrder(b));
 
   const meta: Meta = {
     categories: categories.map((c) => ({
@@ -29,7 +37,7 @@ export async function GET() {
         modes: s.modes.split(',').filter(Boolean) as Mode[],
       })),
     })),
-    lines: lines.map((l) => ({ id: l.id, name: l.name, mode: l.mode as Mode, color: l.color })),
+    lines: sortedLines.map((l) => ({ id: l.id, name: l.name, mode: l.mode as Mode, color: l.color })),
     stations: stations.map((s) => {
       let lineIds: string[] = [];
       let lineOrders: Record<string, number> = {};

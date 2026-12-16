@@ -4,7 +4,7 @@ export type DayKey = 'sw' | 'th' | 'fr';
 
 export const DAY_LABEL: Record<DayKey, string> = {
   sw: 'شنبه تا چهارشنبه',
-  th: 'پنجشنبه',
+  th: 'پنج‌شنبه',
   fr: 'جمعه و تعطیل',
 };
 

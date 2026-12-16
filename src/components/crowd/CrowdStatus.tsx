@@ -144,7 +144,7 @@ export function CarAdvice({ d }: { d: DirectionCrowding }) {
   );
 }
 
-const DAY_LABEL = { work: 'روزهای کاری', thu: 'پنجشنبه‌ها', fri: 'جمعه‌ها' } as const;
+const DAY_LABEL = { work: 'روزهای کاری', thu: 'پنج‌شنبه‌ها', fri: 'جمعه‌ها' } as const;
 
 /** الگوی معمول ساعت‌به‌ساعت؛ ساعت فعلی پررنگ است */
 export function HourlyBars({ hours, nowHour, dayType }: { hours: HourlyPattern[]; nowHour: number; dayType: keyof typeof DAY_LABEL }) {

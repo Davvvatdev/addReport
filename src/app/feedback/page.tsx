@@ -11,10 +11,10 @@ const SUS_QUESTIONS = [
   "سامانه را بیش از حد پیچیده یافتم.",
   "فکر می‌کنم استفاده از این سامانه آسان است.",
   "فکر می‌کنم برای استفاده از این سامانه به کمک یک فرد فنی نیاز دارم.",
-  "توابع مختلف در این سامانه به خوبی یکپارچه شده‌اند.",
+  "قابلیت‌های مختلف در این سامانه به خوبی یکپارچه شده‌اند.",
   "فکر می‌کنم در این سامانه تناقض‌های زیادی وجود دارد.",
   "تصور می‌کنم اکثر مردم خیلی سریع یاد می‌گیرند که چگونه از این سامانه استفاده کنند.",
-  "استفاده از سامانه را بسیار دست و پا گیر (آزاردهنده) یافتم.",
+  "استفاده از سامانه را بسیار دست‌وپاگیر (آزاردهنده) یافتم.",
   "هنگام استفاده از این سامانه احساس اطمینان زیادی داشتم.",
   "قبل از اینکه بتوانم به کار با این سامانه بپردازم، باید چیزهای زیادی یاد می‌گرفتم."
 ];
@@ -81,8 +81,8 @@ export default function FeedbackPage() {
           </div>
           <h1 className="mb-2 text-2xl font-black text-slate-950">از بازخورد شما سپاسگزاریم</h1>
           <p className="mb-8 text-slate-600">نمره SUS شما: <span className="font-black text-blue-700">{toFa(calculateSUS())}</span> از {toFa(100)}</p>
-          <GlassLink href="/" tone="primary" size="touch" block className="max-w-sm">
-            بازگشت به صفحه اصلی
+          <GlassLink href="/profile" tone="primary" size="touch" block className="max-w-sm">
+            بازگشت به پروفایل
           </GlassLink>
         </Surface>
       </div>
@@ -91,7 +91,7 @@ export default function FeedbackPage() {
 
   return (
     <div className="app-bg flex min-h-screen flex-col">
-      <AppHeader title="ارزیابی سامانه (SUS)" eyebrow={`${toFa(scores.filter(Boolean).length)} از ${toFa(10)} پاسخ`} icon={HelpCircle} />
+      <AppHeader title="ارزیابی سامانه (SUS)" eyebrow={`${toFa(scores.filter(Boolean).length)} از ${toFa(10)} پاسخ`} icon={HelpCircle} backHref="/profile" backPosition="end" />
 
       <main className={PAGE_BODY}>
         <Notice tone="info" className="mb-5 text-sm">
@@ -141,10 +141,19 @@ export default function FeedbackPage() {
         </div>
       </main>
 
-      <div className="glass-bar glass-strong fixed inset-x-0 bottom-0 z-20 flex justify-center border-t p-4 pb-safe">
-        <GlassButton onClick={handleSubmit} loading={isSubmitting} tone="primary" size="xl" block className="max-w-[26rem]">
-          {isSubmitting ? 'در حال ارسال...' : 'ثبت بازخورد'}
-        </GlassButton>
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-4 pb-[var(--tab-bar-padding)]">
+        <div className="pointer-events-auto mx-auto flex max-w-md justify-center">
+          <GlassButton
+            onClick={handleSubmit}
+            loading={isSubmitting}
+            tone="primary"
+            size="xl"
+            block
+            className="shadow-[0_10px_28px_-12px_rgb(30_58_138/35%),0_2px_6px_rgb(15_23_42/10%)]"
+          >
+            {isSubmitting ? 'در حال ارسال...' : 'ثبت بازخورد'}
+          </GlassButton>
+        </div>
       </div>
     </div>
   );

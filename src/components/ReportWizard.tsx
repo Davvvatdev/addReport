@@ -40,7 +40,7 @@ const CATEGORY_STYLES: Record<string, { iconBg: string; iconColor: string }> = {
 };
 const MODES: { id: Mode; label: string; icon: LucideIcon }[] = [
   { id: 'metro', label: 'مترو', icon: Train },
-  { id: 'brt', label: 'بی‌آر‌تی', icon: TramFront },
+  { id: 'brt', label: 'BRT', icon: TramFront },
 ];
 const CONTEXTS: { id: VehicleContext; label: string }[] = [
   { id: 'in_station', label: 'در ایستگاه' },
@@ -57,7 +57,7 @@ const WHEN: { id: string; label: string; minutes: number }[] = [
   { id: 'now', label: 'همین الان', minutes: 0 },
   { id: '10m', label: '۱۰ دقیقه پیش', minutes: 10 },
   { id: '1h', label: 'یک ساعت پیش', minutes: 60 },
-  { id: 'today', label: 'امروز، زودتر', minutes: 180 },
+  { id: 'today', label: 'امروز، ساعتی قبل', minutes: 180 },
   { id: 'yesterday', label: 'دیروز', minutes: 1440 },
 ];
 const TRIP_KEY = 'trip_ctx_v1';

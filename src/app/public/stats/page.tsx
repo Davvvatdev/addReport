@@ -41,6 +41,10 @@ export default async function StatsPage() {
 
   const topStations = await prisma.report.groupBy({
     by: ['stationId'],
+    where: {
+      stationId: { not: null },
+      subcategory: { isSensitive: false },
+    },
     _count: { _all: true },
     orderBy: { _count: { stationId: 'desc' } },
     take: 5,

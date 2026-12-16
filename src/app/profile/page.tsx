@@ -40,7 +40,6 @@ import { getReporterToken } from '@/lib/client';
 import { statusCls, statusLabel } from '@/lib/report-meta';
 import type { StationScorecardItem } from '@/app/api/stations/scorecard/route';
 import ThemeToggle from '@/components/ThemeToggle';
-import MapSources from '@/components/map/MapSources';
 import CityReports from '@/components/profile/CityReports';
 import { AppHeader, PAGE_BODY } from '@/components/ui';
 import { GlassButton, GlassLink, GlassSegmented } from '@/components/glass';
@@ -98,6 +97,18 @@ export default function ProfilePage() {
         });
     });
   }, []);
+
+  useEffect(() => {
+    if (!showSettings && !selectedBadge) return;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+    };
+  }, [showSettings, selectedBadge]);
 
   if (!profile) {
     return (
@@ -188,7 +199,9 @@ export default function ProfilePage() {
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-base font-black text-slate-950">{profile.name}</h2>
             <p className="mt-0.5 text-xs font-medium text-slate-500">
-              مشارکت ناشناس از {profile.joinedAt} · {profile.levelTitle}
+              {profile.reportsCount > 0
+                ? `مشارکت ناشناس از ${profile.joinedAt} · ${profile.levelTitle}`
+                : 'هنوز گزارشی ثبت نشده است'}
             </p>
           </div>
         </section>
@@ -463,16 +476,12 @@ export default function ProfilePage() {
             <ChevronLeft size={18} className="text-slate-500" />
           </Link>
         </section>
-        <footer className="text-center text-xs text-slate-600">
-          <p className="mb-1 font-bold">منابع نقشه</p>
-          <MapSources />
-        </footer>
       </div>
 
       {/* مدال جزئیات نشان */}
       {selectedBadge && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-          <div className="max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-3xl glass-frame glass-strong p-6 text-center shadow-2xl">
+        <div className="fixed inset-0 z-50 flex touch-none items-center justify-center overscroll-none bg-black/40 p-4 backdrop-blur-sm">
+          <div className="max-h-[calc(100dvh-2rem)] w-full max-w-sm touch-auto overflow-y-auto overscroll-contain rounded-3xl glass-frame glass-strong p-6 text-center shadow-2xl">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-slate-200 bg-slate-100 text-3xl">
               {selectedBadge.icon}
             </div>
@@ -498,8 +507,8 @@ export default function ProfilePage() {
 
       {/* مدال تنظیمات */}
       {showSettings && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-          <div className="max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-3xl glass-frame glass-strong p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex touch-none items-center justify-center overscroll-none bg-black/40 p-4 backdrop-blur-sm">
+          <div className="max-h-[calc(100dvh-2rem)] w-full max-w-sm touch-auto overflow-y-auto overscroll-contain rounded-3xl glass-frame glass-strong p-6 shadow-2xl">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-black text-slate-900">تنظیمات</h3>
               <GlassButton onClick={() => setShowSettings(false)} aria-label="بستن" size="md" icon={<X size={18} />} />
