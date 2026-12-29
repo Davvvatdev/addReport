@@ -18,8 +18,15 @@ function activeTab(pathname: string | null): string | null {
   if (pathname?.startsWith('/trains')) return 'route';
   if (pathname === '/crowd') return 'crowd';
   if (pathname === '/map') return 'map';
-  // گزارش‌های شهر حالا بخشی از پروفایل است
-  if (pathname === '/profile' || pathname === '/map/reports' || pathname?.startsWith('/public/list') || pathname?.startsWith('/public/stats')) return 'profile';
+  // گزارش‌های شهر و کارنامه ایستگاه زیرمجموعهٔ پروفایل/آمار است
+  if (
+    pathname === '/profile' ||
+    pathname === '/map/reports' ||
+    pathname?.startsWith('/public/list') ||
+    pathname?.startsWith('/public/stats') ||
+    pathname?.startsWith('/station/')
+  )
+    return 'profile';
   return null;
 }
 

@@ -67,6 +67,26 @@ export type TrainsResponse = {
 
 export type RouteMode = 'fastest' | 'fewest';
 
+export type LegCrowding = {
+  level: 'empty' | 'normal' | 'crowded' | 'packed';
+  /** true = گزارش زنده ۴۵ دقیقه اخیر؛ false = الگوی معمول این ساعت */
+  live: boolean;
+  count: number;
+};
+
+export type RouteAlert = {
+  id: string;
+  stationId: string | null;
+  stationName: string | null;
+  lineName: string | null;
+  lineColor: string | null;
+  title: string;
+  severity: string;
+  createdAt: string;
+  /** خرابی آسانسور/پله‌برقی یا مانع دسترس‌پذیری */
+  isEquipment: boolean;
+};
+
 export type RouteLeg = {
   branch: string;
   lineId: string;
@@ -78,6 +98,7 @@ export type RouteLeg = {
   /** دقیقهٔ توقف قطار در هر ایستگاه؛ null یعنی این قطار آن‌جا نمی‌ایستد */
   times: (number | null)[];
   express: boolean;
+  crowding?: LegCrowding | null;
 };
 
 export type RoutePlan = {
@@ -103,6 +124,7 @@ export type RoutePlan = {
   firstTomorrow: number | null;
   nowSec: number;
   source: { name: string; url: string };
+  alerts?: RouteAlert[];
 };
 
 /* ---------------- قالب‌بندی ---------------- */

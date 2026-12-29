@@ -1,4 +1,5 @@
-import { PrismaClient } from '@prisma/client';
+import Link from 'next/link';
+import { prisma } from '@/lib/prisma';
 import { BarChart3, CheckCircle2, Clock3, Download, FileJson, Hourglass, RotateCcw, Table, TrendingUp } from 'lucide-react';
 import StatsChart from './StatsChart';
 import { AppHeader, Notice, PAGE_BODY, StatCard, Surface } from '@/components/ui';
@@ -6,7 +7,6 @@ import { getEffectivenessMetrics } from '@/lib/metrics';
 import { toFa } from '@/lib/format';
 import { GlassLink } from '@/components/glass';
 
-const prisma = new PrismaClient();
 export const dynamic = 'force-dynamic';
 
 /** ساعت → «۵ ساعت» یا «۲ روز» */
@@ -106,14 +106,31 @@ export default async function StatsPage() {
                 {topStations.map((s, index) => {
                   const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${toFa(index + 1)}.`;
                   return (
-                    <li key={s.stationId ?? 'none'} className="flex items-center justify-between rounded-xl glass-inset px-3 py-2.5 border border-slate-100">
-                      <span className="font-extrabold text-slate-800 text-xs flex items-center gap-2">
-                        <span className="text-sm">{medal}</span>
-                        <span>{s.stationId ? stationNames.get(s.stationId) : 'نامشخص'}</span>
-                      </span>
-                      <span className="rounded-full glass-control px-2.5 py-0.5 text-xs font-black text-slate-700 shadow-xs border border-slate-200/50">
-                        {toFa(s._count._all)} گزارش
-                      </span>
+                    <li key={s.stationId ?? 'none'}>
+                      {s.stationId ? (
+                        <Link
+                          href={`/station/${encodeURIComponent(s.stationId)}`}
+                          className="flex items-center justify-between rounded-xl glass-inset px-3 py-2.5 border border-slate-100 transition hover:border-blue-200"
+                        >
+                          <span className="font-extrabold text-slate-800 text-xs flex items-center gap-2">
+                            <span className="text-sm">{medal}</span>
+                            <span className="underline decoration-slate-300 underline-offset-4">{stationNames.get(s.stationId)}</span>
+                          </span>
+                          <span className="rounded-full glass-control px-2.5 py-0.5 text-xs font-black text-slate-700 shadow-xs border border-slate-200/50">
+                            {toFa(s._count._all)} گزارش
+                          </span>
+                        </Link>
+                      ) : (
+                        <div className="flex items-center justify-between rounded-xl glass-inset px-3 py-2.5 border border-slate-100">
+                          <span className="font-extrabold text-slate-800 text-xs flex items-center gap-2">
+                            <span className="text-sm">{medal}</span>
+                            <span>نامشخص</span>
+                          </span>
+                          <span className="rounded-full glass-control px-2.5 py-0.5 text-xs font-black text-slate-700 shadow-xs border border-slate-200/50">
+                            {toFa(s._count._all)} گزارش
+                          </span>
+                        </div>
+                      )}
                     </li>
                   );
                 })}

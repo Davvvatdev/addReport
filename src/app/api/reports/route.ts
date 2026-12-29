@@ -77,7 +77,7 @@ export async function POST(request: Request) {
   const lat = subcategory.isSensitive ? null : num(body.lat);
   const lng = subcategory.isSensitive ? null : num(body.lng);
 
-  const session = await getSession();
+  const session = subcategory.isSensitive ? null : await getSession();
 
   await prisma.report.create({
     data: {
@@ -101,7 +101,7 @@ export async function POST(request: Request) {
       occurredAt,
       isAnonymous: true,
       reporterToken,
-      userId: session?.userId,
+      userId: subcategory.isSensitive ? null : session?.userId,
       events: { create: { status: 'submitted' } },
     },
   });

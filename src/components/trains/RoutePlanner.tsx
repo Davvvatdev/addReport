@@ -1,9 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { ArrowDownUp, ArrowLeftRight, ChevronDown, Clock, Flag, Footprints, Loader2, Map as MapIcon, RotateCcw, SlidersHorizontal, Ticket, Zap } from 'lucide-react';
-import { lineShortName } from '@/lib/crowding';
+import { Accessibility, AlertTriangle, ArrowDownUp, ArrowLeftRight, ChevronDown, Clock, Flag, Footprints, Loader2, Map as MapIcon, RotateCcw, SlidersHorizontal, Ticket, Users, Zap } from 'lucide-react';
+import { CROWDING_MAP, lineShortName } from '@/lib/crowding';
+import { timeAgoFa } from '@/lib/format';
 import {
   DAY_LABEL,
   faNum,
@@ -11,6 +13,8 @@ import {
   fmtCountdown,
   fmtDuration,
   type DayKey,
+  type LegCrowding,
+  type RouteAlert,
   type RouteMode,
   type RoutePlan,
 } from '@/lib/train-format';
@@ -167,6 +171,59 @@ const LineBadge = ({ leg }: { leg: RoutePlan['legs'][number] }) => (
   </span>
 );
 
+function CrowdingChip({ lineId, crowding }: { lineId: string; crowding?: LegCrowding | null }) {
+  if (!crowding) return null;
+  const meta = CROWDING_MAP[crowding.level];
+  return (
+    <Link
+      href={`/crowd?line=${encodeURIComponent(lineId)}`}
+      className={`mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ring-1 transition hover:opacity-85 ${meta.badgeCls}`}
+    >
+      <span className={`h-1.5 w-1.5 rounded-full ${meta.dotCls}`} aria-hidden />
+      <Users size={11} aria-hidden />
+      {crowding.live ? `شلوغی زنده: ${meta.label}` : `معمولاً این ساعت: ${meta.label}`}
+    </Link>
+  );
+}
+
+function RouteAlerts({ alerts }: { alerts?: RouteAlert[] }) {
+  if (!alerts?.length) return null;
+  return (
+    <section aria-label="هشدارهای زنده مسیر" className="glass-frame rounded-[22px] border border-amber-200/70 bg-amber-50/50 p-3.5">
+      <div className="mb-2 flex items-center gap-1.5 text-[12px] font-black text-amber-900">
+        <AlertTriangle size={14} className="shrink-0 text-amber-600" aria-hidden />
+        <span>وضعیت زنده در این مسیر</span>
+      </div>
+      <ul className="space-y-2">
+        {alerts.map((a) => (
+          <li key={a.id} className="flex items-start gap-2 text-[12px] leading-5 text-slate-800">
+            {a.isEquipment ? (
+              <Accessibility size={14} className="mt-0.5 shrink-0 text-amber-700" aria-hidden />
+            ) : (
+              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: a.lineColor ?? '#d97706' }} aria-hidden />
+            )}
+            <div className="min-w-0 flex-1">
+              <span className="font-bold">{a.title}</span>
+              <span className="text-slate-500">
+                {' · '}
+                {a.stationId && a.stationName ? (
+                  <Link href={`/station/${encodeURIComponent(a.stationId)}`} className="font-bold text-blue-700 underline underline-offset-2">
+                    ایستگاه {a.stationName}
+                  </Link>
+                ) : (
+                  a.lineName ? lineShortName(a.lineName) : 'مسیر'
+                )}
+                {' · '}
+                {timeAgoFa(a.createdAt)}
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** کل سفر در یک فهرست ساده: پیاده، سوار شو، عوض کن، پیاده شو */
 function Steps({ plan, walk }: { plan: Plan; walk: Walk }) {
   const from = walked(walk.from);
@@ -185,7 +242,12 @@ function Steps({ plan, walk }: { plan: Plan; walk: Walk }) {
           key={i}
           icon={i === 0 ? <Ticket size={18} className="text-blue-600" aria-hidden /> : <ArrowLeftRight size={18} className="text-slate-500" aria-hidden />}
           time={leg.times[0]}
-          sub={<Between leg={leg} />}
+          sub={
+            <>
+              <CrowdingChip lineId={leg.lineId} crowding={leg.crowding} />
+              <Between leg={leg} />
+            </>
+          }
         >
           {i === 0 ? `در ${leg.stations[0]} ` : `در ${leg.stations[0]} عوض کن: `}
           <LineBadge leg={leg} /> به سمت {leg.towards}
@@ -406,6 +468,7 @@ export default function RoutePlanner({
       ) : (
         <div className={`flex flex-col gap-3 transition ${loading ? 'opacity-60' : ''}`}>
           <Hero plan={current} nowSec={nowSec} onRetry={() => setTick((n) => n + 1)} walk={walk} />
+          <RouteAlerts alerts={current.alerts} />
           <Steps plan={current} walk={walk} />
           <p className="px-1 text-[11px] text-slate-500">طبق برنامهٔ رسمی حرکت · ممکن است چند دقیقه فرق کند</p>
         </div>
