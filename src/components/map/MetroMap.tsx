@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { ArrowUpDown, BusFront, ChevronLeft, Flag, Footprints, Loader2, LocateFixed, Minus, Plus, Route, RotateCcw, TrainFront, TriangleAlert, Users, X } from 'lucide-react';
+import { ArrowUpDown, BarChart3, BusFront, ChevronLeft, Flag, Footprints, Loader2, LocateFixed, Minus, Plus, Route, RotateCcw, TrainFront, TriangleAlert, Users, X } from 'lucide-react';
 import { cachedMeta, loadMeta } from '@/lib/client';
 import { CROWDING_LEVELS, CROWDING_MAP, CROWD_COLORS, lineHeadline, lineShortName, type CrowdingLevel, type LineCrowding } from '@/lib/crowding';
 import { brtRoutes, brtPaths, brtStops, isBusStop } from '@/lib/brt-map';
@@ -589,14 +589,25 @@ export default function MetroMap() {
       </div>
 
       {mode === 'status' && reportButtons(selected)}
-      <button
-        type="button"
-        onClick={() => routeTo(selected)}
-        className="mt-2 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-2xl glass-control text-[12.5px] font-black text-slate-700 active:scale-[0.98]"
-      >
-        <Flag size={15} aria-hidden />
-        {selectedBus ? 'مسیر با مترو و پیاده‌روی تا اینجا' : 'مسیر تا اینجا'}
-      </button>
+      <div className="mt-2 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => routeTo(selected)}
+          className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-2xl glass-control px-3 text-[12.5px] font-black text-slate-700 active:scale-[0.98]"
+        >
+          <Flag size={15} aria-hidden />
+          {selectedBus ? 'مسیر تا اینجا' : 'مسیر تا اینجا'}
+        </button>
+        {reportId(selected) && (
+          <Link
+            href={`/station/${encodeURIComponent(reportId(selected)!)}`}
+            className="flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-2xl glass-control px-3 text-[12.5px] font-black text-blue-700 active:scale-[0.98]"
+          >
+            <BarChart3 size={15} aria-hidden />
+            کارنامه
+          </Link>
+        )}
+      </div>
     </div>
   );
 

@@ -560,8 +560,8 @@ export default function ReportWizard({
               این <b>{toFa(result.stationWeekCount)}</b>‌امین گزارش از ایستگاه «{result.stationName}» در ۷ روز گذشته است.
             </p>
             {done.stationId && (
-            <GlassLink href={`/public/list?station=${done.stationId}`} tone="primary" block className="mt-3">
-                مشاهده وضعیت این ایستگاه
+            <GlassLink href={`/station/${done.stationId}`} tone="primary" block className="mt-3">
+                مشاهده کارنامه و وضعیت این ایستگاه
               </GlassLink>
             )}
           </Notice>

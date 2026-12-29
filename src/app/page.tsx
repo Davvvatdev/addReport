@@ -8,6 +8,7 @@ import HomeStatusPill from '@/components/home/HomeStatusPill';
 import { AppHeader, Group, PAGE_BODY, Row, Section, SectionLink } from '@/components/ui';
 import HomeQuickReport from '@/components/home/HomeQuickReport';
 import HomeCrowdTap from '@/components/home/HomeCrowdTap';
+import HomeSavedRoute from '@/components/home/HomeSavedRoute';
 import HomeNextTrain from '@/components/home/HomeNextTrain';
 import HomeFeatures from '@/components/home/HomeFeatures';
 
@@ -39,6 +40,8 @@ export default async function Home() {
 
       <div className={`${PAGE_BODY} flex flex-col gap-7`}>
         <HomeCrowdTap board={crowdBoard} />
+
+        <HomeSavedRoute />
 
         <HomeNextTrain />
 

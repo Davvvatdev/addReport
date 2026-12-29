@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { Accessibility, AlertTriangle, ArrowDownUp, ArrowLeftRight, ChevronDown, Clock, Flag, Footprints, Loader2, Map as MapIcon, RotateCcw, SlidersHorizontal, Ticket, Users, Zap } from 'lucide-react';
+import { Accessibility, AlertTriangle, ArrowDownUp, ArrowLeftRight, Bookmark, BookmarkCheck, ChevronDown, Clock, Flag, Footprints, Loader2, Map as MapIcon, RotateCcw, SlidersHorizontal, Ticket, Users, Zap } from 'lucide-react';
 import { CROWDING_MAP, lineShortName } from '@/lib/crowding';
 import { timeAgoFa } from '@/lib/format';
+import { clearSavedRoute, readSavedRoute, writeSavedRoute, type SavedRoute } from '@/lib/train-prefs';
 import {
   DAY_LABEL,
   faNum,
@@ -293,12 +294,36 @@ export default function RoutePlanner({
   const [tick, setTick] = useState(0);
   const [mapSteps, setMapSteps] = useState<MapStep[] | null>(openMap ? ['from', 'to'] : null);
   const [walk, setWalk] = useState<Walk>(initialWalk ?? {});
+  const [savedRoute, setSavedRoute] = useState<SavedRoute | null>(null);
   const mappable = useMemo(() => routableStations(stations), [stations]);
   const walkFromMin = walked(walk.from)?.walkMin ?? 0;
+
+  useEffect(() => {
+    queueMicrotask(() => setSavedRoute(readSavedRoute()));
+  }, []);
 
   const byId = (id: string | null) => stations.find((s) => s.id === id) ?? null;
   const origin = byId(from);
   const dest = byId(to);
+  const isPinned = Boolean(
+    origin &&
+      dest &&
+      savedRoute &&
+      ((savedRoute.fromId === origin.id && savedRoute.toId === dest.id) ||
+        (savedRoute.fromId === dest.id && savedRoute.toId === origin.id)),
+  );
+
+  function togglePinRoute() {
+    if (!origin || !dest) return;
+    if (isPinned) {
+      clearSavedRoute();
+      setSavedRoute(null);
+    } else {
+      const next: SavedRoute = { fromId: origin.id, toId: dest.id, fromName: origin.name, toName: dest.name };
+      writeSavedRoute(next);
+      setSavedRoute(next);
+    }
+  }
 
   const load = useCallback(async () => {
     if (!from || !to) return;
@@ -411,6 +436,20 @@ export default function RoutePlanner({
         >
           <MapIcon size={16} aria-hidden /> انتخاب روی نقشه
         </button>
+        {origin && dest && (
+          <button
+            type="button"
+            onClick={togglePinRoute}
+            aria-pressed={isPinned}
+            title="نمایش زنده این مسیر در صفحه اول"
+            className={`flex min-h-10 items-center gap-1.5 rounded-full px-3 text-[12px] font-black transition active:scale-95 ${
+              isPinned ? 'bg-blue-100 text-blue-800 ring-1 ring-blue-300' : 'glass-control text-slate-600'
+            }`}
+          >
+            {isPinned ? <BookmarkCheck size={15} aria-hidden /> : <Bookmark size={15} aria-hidden />}
+            {isPinned ? 'مسیر همیشگی' : 'ذخیره مسیر'}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setMore((v) => !v)}

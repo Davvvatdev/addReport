@@ -36,3 +36,42 @@ export function pushRecentStation(id: string) {
     localStorage.setItem(RECENT_KEY, JSON.stringify([id, ...readRecentStations().filter((x) => x !== id)].slice(0, 5)));
   } catch {}
 }
+
+/* ---------------- مسیر همیشگی من ---------------- */
+
+const SAVED_ROUTE_KEY = 'trains_saved_route_v1';
+
+export type SavedRoute = {
+  fromId: string;
+  toId: string;
+  fromName: string;
+  toName: string;
+};
+
+export function readSavedRoute(): SavedRoute | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(SAVED_ROUTE_KEY) ?? 'null');
+    if (
+      v &&
+      typeof v.fromId === 'string' &&
+      typeof v.toId === 'string' &&
+      typeof v.fromName === 'string' &&
+      typeof v.toName === 'string'
+    ) {
+      return v as SavedRoute;
+    }
+  } catch {}
+  return null;
+}
+
+export function writeSavedRoute(route: SavedRoute) {
+  try {
+    localStorage.setItem(SAVED_ROUTE_KEY, JSON.stringify(route));
+  } catch {}
+}
+
+export function clearSavedRoute() {
+  try {
+    localStorage.removeItem(SAVED_ROUTE_KEY);
+  } catch {}
+}

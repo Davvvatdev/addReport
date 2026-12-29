@@ -1,8 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Loader2, MapPin, Zap } from 'lucide-react';
+import { BarChart3, Loader2, MapPin, Zap } from 'lucide-react';
 import { cachedMeta, loadMeta } from '@/lib/client';
 import { lineShortName } from '@/lib/crowding';
 import { DAY_LABEL, DWELL_HALF_SEC, fmtClock, type DayKey } from '@/lib/train-format';
@@ -219,6 +220,13 @@ export default function TrainsHub() {
           <p className="text-[11px] font-bold text-slate-500">ایستگاه</p>
           <p className="truncate text-[19px] font-black text-slate-900">{station?.name ?? '…'}</p>
         </div>
+        <Link
+          href={`/station/${encodeURIComponent(stationId)}`}
+          className="inline-flex shrink-0 items-center gap-1 rounded-full glass-control px-3 py-2 text-[12px] font-black text-blue-700 active:scale-95"
+        >
+          <BarChart3 size={14} aria-hidden />
+          کارنامه
+        </Link>
         <button
           type="button"
           onClick={() => setChoosing(true)}
