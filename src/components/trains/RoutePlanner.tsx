@@ -1,9 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { Accessibility, AlertTriangle, ArrowDownUp, ArrowLeftRight, Bookmark, BookmarkCheck, ChevronDown, Clock, Flag, Footprints, Loader2, Map as MapIcon, RotateCcw, SlidersHorizontal, Ticket, Users, Zap } from 'lucide-react';
+import { Accessibility, AlertTriangle, ArrowDownUp, ArrowLeftRight, Bookmark, BookmarkCheck, BusFront, ChevronDown, Clock, Flag, Footprints, Loader2, Map as MapIcon, RotateCcw, SlidersHorizontal, Ticket, Users, Zap } from 'lucide-react';
 import { CROWDING_MAP, lineShortName } from '@/lib/crowding';
 import { timeAgoFa } from '@/lib/format';
 import { clearSavedRoute, readSavedRoute, writeSavedRoute, type SavedRoute } from '@/lib/train-prefs';
@@ -239,21 +239,35 @@ function Steps({ plan, walk }: { plan: Plan; walk: Walk }) {
         </Step>
       )}
       {plan.legs.map((leg, i) => (
-        <Step
-          key={i}
-          icon={i === 0 ? <Ticket size={18} className="text-blue-600" aria-hidden /> : <ArrowLeftRight size={18} className="text-slate-500" aria-hidden />}
-          time={leg.times[0]}
-          sub={
-            <>
-              <CrowdingChip lineId={leg.lineId} crowding={leg.crowding} />
-              <Between leg={leg} />
-            </>
-          }
-        >
-          {i === 0 ? `در ${leg.stations[0]} ` : `در ${leg.stations[0]} عوض کن: `}
-          <LineBadge leg={leg} /> به سمت {leg.towards}
-          {leg.express && <Zap size={13} className="mr-1 inline text-amber-500" aria-label="سریع‌السیر" />}
-        </Step>
+        <Fragment key={i}>
+          {leg.walkBeforeMin != null && leg.walkBeforeMin > 0 && (
+            <Step icon={walkIcon}>
+              {faNum(leg.walkBeforeMin)} دقیقه پیاده‌روی تا ایستگاه {leg.stations[0]}
+            </Step>
+          )}
+          <Step
+            icon={
+              leg.mode === 'brt' ? (
+                <BusFront size={18} className="text-cyan-700" aria-hidden />
+              ) : i === 0 ? (
+                <Ticket size={18} className="text-blue-600" aria-hidden />
+              ) : (
+                <ArrowLeftRight size={18} className="text-slate-500" aria-hidden />
+              )
+            }
+            time={leg.times[0]}
+            sub={
+              <>
+                <CrowdingChip lineId={leg.lineId} crowding={leg.crowding} />
+                <Between leg={leg} />
+              </>
+            }
+          >
+            {i === 0 ? `در ${leg.stations[0]} ` : `در ${leg.stations[0]} عوض کن: `}
+            <LineBadge leg={leg} /> به سمت {leg.towards}
+            {leg.express && <Zap size={13} className="mr-1 inline text-amber-500" aria-label="سریع‌السیر" />}
+          </Step>
+        </Fragment>
       ))}
       <Step icon={<Flag size={18} className="text-slate-500" aria-hidden />} time={plan.ok ? plan.arriveAt : null}>
         در {last.stations[last.stations.length - 1]} پیاده شو
@@ -390,6 +404,7 @@ export default function RoutePlanner({
         <StationChooser
           stations={stations}
           lines={lines}
+          includeBrt
           title={choosing === 'from' ? 'از کدوم ایستگاه؟' : 'به کدوم ایستگاه؟'}
           showNearest={choosing === 'from'}
           onMap={() => setMapSteps([choosing])}
@@ -469,10 +484,16 @@ export default function RoutePlanner({
             items={[
               { value: 'fastest', label: 'سریع‌ترین' },
               { value: 'fewest', label: 'کمترین تغییر خط' },
+              { value: 'accessible', label: 'دسترس‌پذیر' },
             ]}
             value={mode}
             onValueChange={setMode}
           />
+          {mode === 'accessible' && (
+            <p className="px-1 text-[11px] font-bold text-blue-700">
+              تا حد امکان از ایستگاه‌های تبادلی دارای گزارش خرابی آسانسور یا پله‌برقی پرهیز می‌شود.
+            </p>
+          )}
           <GlassSegmented
             label="روز"
             size="lg"
@@ -509,7 +530,11 @@ export default function RoutePlanner({
           <Hero plan={current} nowSec={nowSec} onRetry={() => setTick((n) => n + 1)} walk={walk} />
           <RouteAlerts alerts={current.alerts} />
           <Steps plan={current} walk={walk} />
-          <p className="px-1 text-[11px] text-slate-500">طبق برنامهٔ رسمی حرکت · ممکن است چند دقیقه فرق کند</p>
+          <p className="px-1 text-[11px] text-slate-500">
+            {current.isMultimodal
+              ? 'زمان مترو طبق برنامهٔ رسمی و زمان BRT تقریبی است'
+              : 'طبق برنامهٔ رسمی حرکت · ممکن است چند دقیقه فرق کند'}
+          </p>
         </div>
       )}
     </div>

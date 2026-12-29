@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import type { Prisma } from '@prisma/client';
-import { BarChart3, Camera, CheckCircle, Clock3, Copy, Eye, Inbox, LogOut, QrCode, ShieldCheck, XCircle } from 'lucide-react';
+import { BarChart3, Camera, CheckCircle, ClipboardList, Clock3, Copy, Eye, Inbox, LogOut, QrCode, ShieldCheck, XCircle } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { isAdminAuthenticated } from '@/lib/adminAuth';
 import { adminLogout } from '@/app/actions/admin';
@@ -95,6 +95,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             </Link>
             <Link href="/admin/analytics" className="tap flex items-center gap-1.5 rounded-2xl px-3 py-2 text-xs font-bold text-slate-200 active:bg-white/10">
               <BarChart3 size={16} /> تحلیل
+            </Link>
+            <Link href="/admin/sus" className="tap flex items-center gap-1.5 rounded-2xl px-3 py-2 text-xs font-bold text-slate-200 active:bg-white/10">
+              <ClipboardList size={16} /> SUS
             </Link>
             <form action={adminLogout}>
               <button type="submit" className="tap flex items-center gap-1.5 rounded-2xl px-3 py-2 text-xs font-bold text-slate-200 active:bg-white/10">

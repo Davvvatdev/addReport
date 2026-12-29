@@ -65,7 +65,7 @@ export type TrainsResponse = {
 
 /* ---------------- مسیریابی ---------------- */
 
-export type RouteMode = 'fastest' | 'fewest';
+export type RouteMode = 'fastest' | 'fewest' | 'accessible';
 
 export type LegCrowding = {
   level: 'empty' | 'normal' | 'crowded' | 'packed';
@@ -95,9 +95,13 @@ export type RouteLeg = {
   lineColor: string | null;
   towards: string;
   stations: string[];
-  /** دقیقهٔ توقف قطار در هر ایستگاه؛ null یعنی این قطار آن‌جا نمی‌ایستد */
+  /** دقیقهٔ توقف قطار/اتوبوس در هر ایستگاه؛ null یعنی بدون توقف */
   times: (number | null)[];
   express: boolean;
+  /** metro (پیش‌فرض) یا brt */
+  mode?: 'metro' | 'brt';
+  /** دقیقه پیاده‌روی برای تعویض بین مترو و BRT پیش از این بخش */
+  walkBeforeMin?: number;
   crowding?: LegCrowding | null;
 };
 
@@ -124,6 +128,8 @@ export type RoutePlan = {
   firstTomorrow: number | null;
   nowSec: number;
   source: { name: string; url: string };
+  /** شامل حداقل یک بخش BRT است */
+  isMultimodal?: boolean;
   alerts?: RouteAlert[];
 };
 

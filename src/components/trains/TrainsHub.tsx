@@ -13,7 +13,7 @@ import { GlassSegmented } from '@/components/glass';
 import { Section } from '@/components/ui';
 import NextTrains, { useNextTrains } from './NextTrains';
 import RoutePlanner, { type Walk } from './RoutePlanner';
-import StationChooser, { metroStations } from './StationChooser';
+import StationChooser, { transitStations } from './StationChooser';
 
 /** جدول کامل یک روز برای یک جهت؛ قطارهای رفته کم‌رنگ، بعدی پررنگ */
 function FullTimetable({ stationId }: { stationId: string }) {
@@ -185,7 +185,7 @@ export default function TrainsHub() {
         {tabs}
         <RoutePlanner
           key={params.toString()}
-          stations={metroStations(meta.stations)}
+          stations={transitStations(meta.stations)}
           lines={meta.lines}
           initialOrigin={routeEnds?.from ?? stationId}
           initialDest={routeEnds?.to ?? null}

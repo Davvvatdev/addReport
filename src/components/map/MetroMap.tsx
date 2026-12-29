@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { ArrowUpDown, BarChart3, BusFront, ChevronLeft, Flag, Footprints, Loader2, LocateFixed, Minus, Plus, Route, RotateCcw, TrainFront, TriangleAlert, Users, X } from 'lucide-react';
 import { cachedMeta, loadMeta } from '@/lib/client';
 import { CROWDING_LEVELS, CROWDING_MAP, CROWD_COLORS, lineHeadline, lineShortName, type CrowdingLevel, type LineCrowding } from '@/lib/crowding';
-import { brtRoutes, brtPaths, brtStops, isBusStop } from '@/lib/brt-map';
+import { brtLegPath, brtPaths, brtStops, isBusStop } from '@/lib/brt-map';
 import NetworkLayers, { type Network } from './NetworkLayers';
 import { metroPaths } from '@/lib/metro-guide';
 import { faNum, fmtClock, fmtDuration, fmtWait, stationKey, type RoutePlan } from '@/lib/train-format';
@@ -28,15 +28,17 @@ const MetroLeaflet = dynamic(() => import('./MetroLeaflet'), {
 type Mode = 'route' | 'status';
 type End = 'from' | 'to';
 type Point = [number, number];
-type RouteEnd = MetaStation & { walk?: { point: Point; km: number; minutes: number } };
+type RouteEnd = MetaStation & {
+  /** شناسه ایستگاه در دیتابیس برای API مسیریابی (وقتی ایستگاه نمایشی از OSM است) */
+  routeStationId?: string;
+  walk?: { point: Point; km: number; minutes: number };
+};
 type Ends = Record<End, RouteEnd | null>;
 type Plan = RoutePlan & { originId: string; destinationId: string };
 
-const NO_DATA = '#94a3b8';
 const ALERT = '#7c3aed';
 
 const isMetro = (id: string) => id.startsWith('line-');
-const lineNo = (l: MetaLine) => Number(l.id.replace(/\D/g, '')) || 99;
 const GEO_ERROR = 'موقعیتت پیدا نشد؛ دسترسی مکان را روشن کن یا روی نقشه بزن.';
 
 function locateMe(): Promise<[number, number]> {
@@ -59,9 +61,7 @@ export default function MetroMap() {
   const [meta, setMeta] = useState<{ lines: MetaLine[]; stations: MetaStation[] } | null>(null);
   const [mode, setMode] = useState<Mode>('status');
   const [network, setNetwork] = useState<Network>('metro');
-  const [direction, setDirection] = useState(0);
   const busOnly = network === 'brt';
-  const filterDirection = busOnly && mode === 'route' ? direction : 0;
   const [selected, setSelected] = useState<MetaStation | null>(null);
   const [me, setMe] = useState<[number, number] | null>(null);
   const [focus, setFocus] = useState<MapFocus | null>(null);
@@ -85,23 +85,27 @@ export default function MetroMap() {
     loadMeta().then((m) => m && setMeta(m));
   }, []);
 
-  const lines = useMemo(() => (meta?.lines ?? []).filter(l =>
-    (network !== 'brt' && isMetro(l.id)) || (network !== 'metro' && l.mode === 'brt')
-  ).sort((a,b) => Number(isMetro(b.id)) - Number(isMetro(a.id)) || lineNo(a) - lineNo(b)), [meta, network]);
   const metro = useMemo(() => routableStations((meta?.stations ?? []).filter(s => s.lineIds.some(isMetro)))
     .map(s => ({ ...s, lineIds: s.lineIds.filter(isMetro) })), [meta]);
+  const dbBrt = useMemo(
+    () => (meta?.stations ?? []).filter((s) => s.lat != null && s.lng != null && s.lineIds.some((id) => id.startsWith('brt-'))),
+    [meta],
+  );
+  const dbBrtById = useMemo(() => new Map(dbBrt.map((s) => [s.id, s])), [dbBrt]);
   const bus = useMemo(() => brtStops(meta?.stations ?? []), [meta]);
   const busById = useMemo(() => new Map(bus.map(s => [s.id,s])), [bus]);
   const selectedBus = selected && busById.get(selected.id);
-  const stations = useMemo(() => network === 'metro' ? metro : network === 'both' ? [...metro,...bus]
-    : filterDirection ? bus.filter(s => s.routes.includes(filterDirection)) : bus, [network,metro,bus,filterDirection]);
+  const stations = useMemo(() => network === 'metro' ? metro : network === 'both' ? [...metro,...bus] : bus, [network,metro,bus]);
   const railPaths = useMemo(() => metroPaths(metro), [metro]);
-  const paths = useMemo(() => network === 'metro' ? railPaths : network === 'both' ? [...railPaths,...brtPaths]
-    : filterDirection ? brtPaths.filter(p => p.direction === filterDirection) : brtPaths, [network,railPaths,filterDirection]);
+  const paths = useMemo(() => network === 'metro' ? railPaths : network === 'both' ? [...railPaths,...brtPaths] : brtPaths, [network,railPaths]);
   const lineById = useMemo(() => new Map(meta?.lines.map(l => [l.id,l])), [meta]);
   const reportId = (s: MetaStation) => isBusStop(s) ? busById.get(s.id)?.reportId : s.id;
-  const stationById = useMemo(() => new Map(stations.map(s => [busById.get(s.id)?.reportId ?? s.id,s])), [stations,busById]);
   const byKey = useMemo(() => new Map(metro.map(s => [stationKey(s.name),s])), [metro]);
+  const brtByKey = useMemo(() => new Map(dbBrt.map(s => [stationKey(s.name),s])), [dbBrt]);
+  const stationForLeg = (legMode: 'metro' | 'brt' | undefined, name: string) =>
+    legMode === 'brt'
+      ? (brtByKey.get(stationKey(name)) ?? byKey.get(stationKey(name)))
+      : (byKey.get(stationKey(name)) ?? brtByKey.get(stationKey(name)));
 
   // ورود عادی نقشه، داده‌های شلوغی و خرابی را هم می‌گیرد. مسیریابی لینک مستقیم دارد.
   useEffect(() => {
@@ -138,22 +142,66 @@ export default function MetroMap() {
   const move = (f: Omit<MapFocus, 'key'>) => setFocus({ ...f, key: Date.now() });
 
   /* ---------- مسیریابی روی نقشه ---------- */
-  function atPoint(point: Point, railOnly = false): RouteEnd | null {
-    const near = nearestStations(!railOnly && (mode === 'status' || busOnly) ? stations : metro, ...point, 1)[0];
-    if (!near) return null;
-    return {
-      ...near.station,
-      walk: { point, km: near.km, minutes: near.km < 0.05 ? 0 : near.walkMin },
-    };
+  const routeIdOf = (s: RouteEnd) => s.routeStationId ?? s.id;
+
+  /** برای ایستگاه OSM BRT، نزدیک‌ترین یا متناظرترین ایستگاه دیتابیس را پیدا می‌کند ولی مختصات دقیق جاده OSM را نگه می‌دارد */
+  function toRouteEnd(s: MetaStation, net: Network = network, walk?: RouteEnd['walk']): RouteEnd | null {
+    if (!isBusStop(s)) return { ...s, routeStationId: s.id, walk };
+    const rid = busById.get(s.id)?.reportId;
+    if (rid && dbBrtById.has(rid)) return { ...s, routeStationId: rid, walk };
+    if (s.lat != null && s.lng != null) {
+      const pool = net === 'metro' ? metro : dbBrt;
+      const nearDb = nearestStations(pool, s.lat, s.lng, 1)[0]?.station;
+      if (nearDb) return { ...s, routeStationId: nearDb.id, walk };
+    }
+    return null;
   }
 
-  async function loadRoute(from: RouteEnd, to: RouteEnd) {
+  function visualPool(net: Network = network): MetaStation[] {
+    if (net === 'brt') return bus;
+    if (net === 'both') return [...metro, ...bus];
+    return metro;
+  }
+
+  function atPoint(point: Point, net: Network = network): RouteEnd | null {
+    const pool = mode === 'status' ? stations : visualPool(net);
+    const near = nearestStations(pool, ...point, 1)[0];
+    if (!near) return null;
+    const walk = { point, km: near.km, minutes: near.km < 0.05 ? 0 : near.walkMin };
+    return toRouteEnd(near.station, net, walk);
+  }
+
+  function legPoints(l: Plan['legs'][number], legIndex: number, totalLegs: number, from: RouteEnd | null, to: RouteEnd | null): Point[] {
+    if (l.mode === 'brt') {
+      const firstStop = stationForLeg('brt', l.stations[0]);
+      const lastStop = stationForLeg('brt', l.stations[l.stations.length - 1]);
+      const startPt: Point | null =
+        legIndex === 0 && from?.lat != null && from.lng != null
+          ? [from.lat, from.lng]
+          : firstStop?.lat != null && firstStop.lng != null
+            ? [firstStop.lat, firstStop.lng]
+            : null;
+      const endPt: Point | null =
+        legIndex === totalLegs - 1 && to?.lat != null && to.lng != null
+          ? [to.lat, to.lng]
+          : lastStop?.lat != null && lastStop.lng != null
+            ? [lastStop.lat, lastStop.lng]
+            : null;
+      if (startPt && endPt) return brtLegPath(l.lineId, startPt, endPt);
+    }
+    return l.stations
+      .map((n) => stationForLeg(l.mode, n))
+      .filter((s): s is MetaStation => !!s?.lat)
+      .map((s) => [s.lat!, s.lng!] as Point);
+  }
+
+  async function loadRoute(from: RouteEnd, to: RouteEnd, net: Network = network) {
     const controller = new AbortController();
     request.current = controller;
     setPlanState('loading');
     setPlanError(null);
     try {
-      const query = new URLSearchParams({ from: from.id, to: to.id });
+      const query = new URLSearchParams({ from: routeIdOf(from), to: routeIdOf(to), network: net });
       if (from.walk?.minutes) query.set('walk', String(from.walk.minutes));
       const res = await fetch('/api/trains/route?' + query, { cache: 'no-store', signal: controller.signal });
       const body = await res.json();
@@ -166,8 +214,8 @@ export default function MetroMap() {
       }
       setPlan(body);
       setPlanState('idle');
-      const pts = (body as Plan).legs.flatMap((l) => l.stations.map((n) => byKey.get(stationKey(n))).filter((s): s is MetaStation => !!s?.lat));
-      const bounds = pts.map((s): Point => [s.lat!, s.lng!]);
+      const p = body as Plan;
+      const bounds: Point[] = p.legs.flatMap((l, idx) => legPoints(l, idx, p.legs.length, from, to));
       if (from.walk) bounds.push(from.walk.point);
       if (to.walk) bounds.push(to.walk.point);
       if (bounds.length) move({ bounds, padBottom: 380 });
@@ -179,7 +227,7 @@ export default function MetroMap() {
     }
   }
 
-  function updateEnds(next: Ends, active: End) {
+  function updateEnds(next: Ends, active: End, net: Network = network) {
     request.current?.abort();
     setEnds(next);
     setPick(active);
@@ -187,13 +235,13 @@ export default function MetroMap() {
     setPlanError(null);
     setPlanState('idle');
     setMessage(null);
-    if (!next.from || !next.to || next.from.id === next.to.id) return;
-    loadRoute(next.from, next.to);
+    if (!next.from || !next.to || routeIdOf(next.from) === routeIdOf(next.to)) return;
+    loadRoute(next.from, next.to, net);
   }
 
-  function setEnd(end: End, station: RouteEnd, base = ends) {
+  function setEnd(end: End, station: RouteEnd, base = ends, net: Network = network) {
     const next = { ...base, [end]: station };
-    updateEnds(next, !next.from ? 'from' : !next.to ? 'to' : end);
+    updateEnds(next, !next.from ? 'from' : !next.to ? 'to' : end, net);
   }
 
   function swap() {
@@ -206,20 +254,18 @@ export default function MetroMap() {
 
   const route: RouteSeg[] | null = useMemo(() => {
     if (mode !== 'route' || !plan) return null;
-    return plan.legs.map((l) => ({
+    return plan.legs.map((l, idx) => ({
       color: l.lineColor ?? lineById.get(l.lineId)?.color ?? '#2563eb',
-      points: l.stations
-        .map((n) => byKey.get(stationKey(n)))
-        .filter((s): s is MetaStation => !!s?.lat)
-        .map((s) => [s.lat!, s.lng!] as [number, number]),
+      points: legPoints(l, idx, plan.legs.length, ends.from, ends.to),
     }));
-  }, [mode, plan, byKey, lineById]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, plan, ends.from, ends.to, byKey, brtByKey, lineById]);
 
   const walks: WalkLink[] = [];
   const marks: Record<string, StationMark> = {};
   if (mode === 'route') {
     plan?.legs.slice(1).forEach((l) => {
-      const s = byKey.get(stationKey(l.stations[0]));
+      const s = stationForLeg(l.mode, l.stations[0]);
       if (s) marks[s.id] = 'transfer';
     });
     for (const end of ['from', 'to'] as const) {
@@ -249,7 +295,7 @@ export default function MetroMap() {
   }
 
   function tapPoint(point: Point) {
-    if (mode === 'status' || busOnly) {
+    if (mode === 'status') {
       setSelected(null);
       setMessage(null);
       return;
@@ -260,9 +306,10 @@ export default function MetroMap() {
   }
 
   function tapStation(s: MetaStation) {
-    if (mode === 'route' && !busOnly) {
-      if (isBusStop(s)) tapPoint([s.lat!,s.lng!]);
-      else setEnd(pick, s);
+    if (mode === 'route') {
+      const resolved = toRouteEnd(s);
+      if (resolved) setEnd(pick, resolved);
+      else if (s.lat != null && s.lng != null) tapPoint([s.lat, s.lng]);
       return;
     }
     setSelected(s);
@@ -273,15 +320,12 @@ export default function MetroMap() {
   /** از کارت ایستگاه در حالت شلوغی به مسیریابی تا همان ایستگاه */
   function routeTo(s: MetaStation) {
     changeMode('route');
-    if (busOnly) setNetwork('both');
-    const from = me ? atPoint(me, true) : null;
-    if (isBusStop(s)) {
-      const target = atPoint([s.lat!,s.lng!], true);
-      if (target) setEnd('to',target,{from,to:null});
-      return;
-    }
-    setEnd('to', s, { from: from && from.id !== s.id ? from : null, to: null });
-    if (!from) move({ center: [s.lat!, s.lng!], zoom: 12 });
+    const targetNet: Network = isBusStop(s) ? (busOnly ? 'brt' : 'both') : network;
+    const target = toRouteEnd(s, targetNet);
+    if (!target) return;
+    const from = me ? atPoint(me, targetNet) : null;
+    setEnd('to', target, { from: from && routeIdOf(from) !== routeIdOf(target) ? from : null, to: null }, targetNet);
+    if (!from && target.lat != null && target.lng != null) move({ center: [target.lat, target.lng], zoom: 12 });
   }
 
   /** موقعیت من: در مسیریابی نزدیک‌ترین ایستگاه مبدأ می‌شود، در شلوغی کارت نزدیک‌ترین ایستگاه باز می‌شود */
@@ -292,7 +336,7 @@ export default function MetroMap() {
       const pos = await locateMe();
       setMe(pos);
       const nearest = atPoint(pos);
-      if (nearest && mode === 'route' && !busOnly) {
+      if (nearest && mode === 'route') {
         setEnd('from', nearest);
         if (!ends.to) move({ bounds: [pos, [nearest.lat!, nearest.lng!]], padBottom: 300 });
       } else if (nearest) {
@@ -316,12 +360,15 @@ export default function MetroMap() {
       ));
 
   const card = 'glass-frame max-h-[max(10rem,calc(100dvh-20rem))] overflow-y-auto overscroll-contain rounded-3xl p-3.5';
-  const dot = <span className="h-1 w-1 shrink-0 rounded-full bg-slate-300" aria-hidden />;
   const both = !!(ends.from && ends.to);
-  const sameStation = both && ends.from?.id === ends.to?.id;
+  const sameStation = both && routeIdOf(ends.from!) === routeIdOf(ends.to!);
   const walkFrom = ends.from?.walk?.minutes ?? 0;
   const walkTo = ends.to?.walk?.minutes ?? 0;
-  const detailParams = new URLSearchParams({ tab: 'route', from: ends.from?.id ?? '', to: ends.to?.id ?? '' });
+  const detailParams = new URLSearchParams({
+    tab: 'route',
+    from: ends.from ? routeIdOf(ends.from) : '',
+    to: ends.to ? routeIdOf(ends.to) : '',
+  });
   if (walkFrom) detailParams.set('walkFrom', String(walkFrom));
   if (walkTo) detailParams.set('walkTo', String(walkTo));
 
@@ -357,14 +404,16 @@ export default function MetroMap() {
     );
   };
 
-  const iconBtn = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full glass-control text-slate-600 active:scale-95 disabled:opacity-40';
+  const shortStopName = (name: string) => name.replace(/^ایستگاه\s+/, '').split(/\s*[-–]\s*سامانه/)[0].trim();
+
+  const iconBtn = 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full glass-control text-slate-600 active:scale-95 disabled:opacity-40';
   const tools = (vertical: boolean) => (
-    <div className={`flex gap-1.5 ${vertical ? 'flex-col' : ''}`}>
+    <div className={`flex gap-1 ${vertical ? 'flex-col' : ''}`}>
       <button type="button" onClick={swap} disabled={!ends.from && !ends.to} aria-label="جابه‌جایی مبدأ و مقصد" className={iconBtn}>
-        <ArrowUpDown size={17} />
+        <ArrowUpDown size={15} />
       </button>
       <button type="button" onClick={resetRoute} disabled={!ends.from && !ends.to} aria-label="از نو" className={iconBtn}>
-        <RotateCcw size={16} />
+        <RotateCcw size={14} />
       </button>
     </div>
   );
@@ -373,54 +422,57 @@ export default function MetroMap() {
     const station = ends[end];
     if (!station) return null;
     const label = end === 'from' ? 'مبدأ' : 'مقصد';
+    const displayName = shortStopName(station.name);
     return (
       <button
         type="button"
         onClick={() => setPick(end)}
         aria-pressed={pick === end}
-        aria-label={`${label}، ${station.name}${station.walk ? '، ' + walkLabel(station.walk) : ''}`}
-        className={`flex min-w-0 flex-1 flex-col items-center rounded-2xl px-1 py-1.5 text-[13px] font-black text-slate-900 ${pick === end ? 'bg-blue-50/80 ring-2 ring-blue-500' : 'glass-control'}`}
+        aria-label={`${label}، ${displayName}${station.walk ? '، ' + walkLabel(station.walk) : ''}`}
+        className={`flex min-w-0 flex-1 flex-col items-center rounded-2xl px-2 py-1.5 text-[12.5px] font-black text-slate-900 ${pick === end ? 'bg-blue-50/80 ring-2 ring-blue-500' : 'glass-control'}`}
       >
         <span className="flex w-full items-center justify-center gap-1">
           <span
             className={`h-2 w-2 shrink-0 rounded-full ${end === 'from' ? 'bg-blue-600' : 'border-2 border-slate-900 bg-white'}`}
             aria-hidden
           />
-          <span className="truncate">{station.name}</span>
+          <span className="truncate">{displayName}</span>
         </span>
-        {station.walk && (
-          <span className="flex max-w-full items-center gap-1 text-[11px] font-bold text-slate-600">
-            <Footprints size={13} className="shrink-0" aria-hidden />
-            <span className="truncate">
-              {station.walk.minutes
-                ? <><span className="max-[380px]:hidden">حدود </span>{faNum(station.walk.minutes)} دقیقه</>
-                : 'همین‌جا'}
-            </span>
+        {station.walk && station.walk.minutes > 0 && (
+          <span className="flex max-w-full items-center gap-0.5 text-[10.5px] font-bold text-slate-500">
+            <Footprints size={11} className="shrink-0" aria-hidden />
+            <span className="truncate">{faNum(station.walk.minutes)} دقیقه</span>
           </span>
         )}
       </button>
     );
   };
 
+  /** رنگ خواناتر برای خطوط روشن (مثل سبز فسفری BRT 7 یا زرد خط ۴) */
+  const badgeStyle = (hex: string) => {
+    const norm = hex.toLowerCase();
+    const darkText = norm === '#00ff00' || norm === '#90ee90' || norm === '#facc15' || norm === '#ffd400';
+    return { background: hex, color: darkText ? '#0f172a' : '#ffffff' };
+  };
+
   const waitMin = plan?.ok && plan.departAt != null ? plan.departAt - plan.nowSec / 60 : null;
+  const firstIsBrt = plan?.legs[0]?.mode === 'brt';
+  const totalMin = plan ? (plan.travelMin ?? plan.estimateMin) + walkFrom + walkTo : 0;
   const routePanel = (
-    <div className={`${card} [@media(max-height:640px)]:p-2.5`} aria-live="polite">
-      {network === 'both' && <p className="mb-2 text-xs font-bold text-slate-600">مسیریابی با مترو و پیاده‌روی انجام می‌شود.</p>}
+    <div className={`${card} p-3`} aria-live="polite">
       {both ? (
         <>
           <div className="flex items-center gap-1.5">
             <div className="flex min-w-0 flex-1 items-center gap-1">
               {endChip('from')}
-              <ChevronLeft size={15} className="shrink-0 text-slate-500" aria-hidden />
+              <ChevronLeft size={14} className="shrink-0 text-slate-400" aria-hidden />
               {endChip('to')}
             </div>
             {tools(false)}
           </div>
-          <p className={`mt-1.5 px-1 text-[11px] font-bold text-slate-500 ${sameStation ? '' : '[@media(max-height:640px)]:hidden'}`}>
-            {sameStation
-              ? 'نزدیک‌ترین ایستگاه به هر دو نقطه یکی است.'
-              : `برای تغییر ${pick === 'from' ? 'مبدأ' : 'مقصد'}، روی نقشه بزن`}
-          </p>
+          {sameStation && (
+            <p className="mt-1.5 px-1 text-center text-[11px] font-bold text-slate-500">نزدیک‌ترین ایستگاه به هر دو نقطه یکی است.</p>
+          )}
         </>
       ) : (
         <div className="flex items-center gap-2">
@@ -433,54 +485,61 @@ export default function MetroMap() {
       )}
 
       {planState === 'loading' && (
-        <p className="mt-3 flex items-center justify-center gap-2 text-[13px] font-bold text-slate-500">
-          <Loader2 size={16} className="animate-spin" /> در حال پیدا کردن مسیر...
+        <p className="mt-2.5 flex items-center justify-center gap-2 text-[12.5px] font-bold text-slate-500">
+          <Loader2 size={15} className="animate-spin" /> در حال مسیریابی...
         </p>
       )}
-      {planState === 'error' && planError && <p className="mt-3 text-center text-[13px] font-bold text-rose-600">{planError}</p>}
+      {planState === 'error' && planError && <p className="mt-2.5 text-center text-[12.5px] font-bold text-rose-600">{planError}</p>}
 
       {plan && planState === 'idle' && (
-        <div className="mt-2.5 border-t border-slate-100 pt-2.5">
-          <p className="text-[16px] font-black text-slate-900">
-            {waitMin == null
-              ? 'برای این مسیر امروز قطاری نمانده'
-              : walkFrom > 0 && plan.departAt != null
-                ? `ساعت ${fmtClock(plan.departAt)} سوار شو`
-                : waitMin < 1 ? 'قطار همین الان' : `قطار ${fmtWait(waitMin)} دیگر`}
-          </p>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] font-bold text-slate-500">
-            {plan.ok && plan.arriveAt != null ? (
-              <>
-                <span>ساعت {fmtClock(plan.arriveAt + walkTo)} می‌رسی</span>
-                {dot}
-                <span>{fmtDuration((plan.travelMin ?? plan.estimateMin) + walkFrom + walkTo)} راه</span>
-              </>
-            ) : (
-              <span>{plan.firstTomorrow != null ? `اولین قطار فردا ${fmtClock(plan.firstTomorrow)}` : `حدود ${fmtDuration(plan.estimateMin + walkFrom + walkTo)}`}</span>
-            )}
-            {dot}
-            <span>{plan.transfers ? `${faNum(plan.transfers)} بار عوض کردن خط` : 'بدون عوض کردن خط'}</span>
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-1">
+        <div className="mt-2.5 space-y-2 border-t border-slate-200/70 pt-2.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="text-[15px] font-black text-slate-900">
+              {waitMin == null
+                ? 'امروز سرویسی نمانده'
+                : firstIsBrt
+                  ? `${fmtDuration(totalMin)} راه`
+                  : walkFrom > 0 && plan.departAt != null
+                    ? `سوار شدن ${fmtClock(plan.departAt)}`
+                    : waitMin < 1
+                      ? 'قطار همین الان'
+                      : `قطار ${fmtWait(waitMin)} دیگر`}
+            </p>
+            <p className="shrink-0 text-[12px] font-bold text-slate-500">
+              {plan.ok && plan.arriveAt != null
+                ? `رسیدن ${fmtClock(plan.arriveAt + walkTo)}`
+                : plan.firstTomorrow != null
+                  ? `اولین قطار ${fmtClock(plan.firstTomorrow)}`
+                  : fmtDuration(totalMin)}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
             {plan.legs.map((l, i) => (
               <span key={i} className="flex items-center gap-1">
-                {i > 0 && <ChevronLeft size={13} className="text-slate-300" aria-hidden />}
+                {i > 0 && <ChevronLeft size={12} className="text-slate-400" aria-hidden />}
                 <span
-                  className="rounded-full px-2 py-0.5 text-[11px] font-black text-white"
-                  style={{ background: l.lineColor ?? realColor(l.lineId) }}
+                  className="rounded-full px-2 py-0.5 text-[11px] font-black"
+                  style={badgeStyle(l.lineColor ?? realColor(l.lineId))}
                 >
                   {l.lineName ? lineShortName(l.lineName) : `خط ${faNum(l.number)}`}
                 </span>
-                <span className="text-[11px] font-bold text-slate-500">{faNum(l.stations.length - 1)} ایستگاه</span>
               </span>
             ))}
+            {!firstIsBrt && plan.ok && (
+              <span className="mr-auto text-[11px] font-bold text-slate-500">{fmtDuration(totalMin)}</span>
+            )}
+            {firstIsBrt && (
+              <span className="mr-auto text-[11px] font-bold text-slate-400">زمان تقریبی</span>
+            )}
           </div>
+
           <Link
             href={`/trains?${detailParams}`}
-            className="mt-2.5 flex min-h-11 items-center justify-center gap-1.5 rounded-2xl glass-action bg-blue-600 text-[13.5px] font-black text-white active:scale-[0.98]"
+            className="flex min-h-10 items-center justify-center gap-1.5 rounded-2xl glass-action bg-blue-600 text-[13px] font-black text-white active:scale-[0.98]"
           >
-            جزئیات و ساعت هر قطار
-            <ChevronLeft size={16} aria-hidden />
+            {plan.isMultimodal ? 'جزئیات مسیر' : 'جزئیات و ساعت قطارها'}
+            <ChevronLeft size={15} aria-hidden />
           </Link>
         </div>
       )}
@@ -649,43 +708,13 @@ export default function MetroMap() {
             <NetworkLayers value={network} onChange={next => {
               if (network === next) return;
               setNetwork(next);
-              setDirection(0);
               setSelected(null);
               setMessage(null);
-              if (next === 'brt') request.current?.abort();
-              if (busOnly && mode === 'route' && ends.from && ends.to && !plan && planState === 'loading') loadRoute(ends.from,ends.to);
+              if (mode === 'route') {
+                resetRoute();
+              }
             }} />
           </div>
-        </div>
-      </header>
-
-      <div className="map-stage relative isolate flex-1">
-        {meta ? (
-          <MetroLeaflet
-            stations={stations}
-            paths={paths}
-            colorOf={colorOf}
-            lineColor={lineColor}
-            line={null}
-            selectedId={selected?.id ?? null}
-            me={me}
-            focus={focus}
-            onSelect={tapStation}
-            onPoint={tapPoint}
-            walks={busOnly ? [] : walks}
-            route={busOnly ? null : route}
-            marks={marks}
-            dashed={dashed}
-            alerts={alerts}
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center text-slate-500">
-            <Loader2 className="animate-spin" size={22} />
-          </div>
-        )}
-
-        {/* پایین نقشه، بالای نوار ناوبری؛ دکمه‌ی موقعیت و زوم هم‌ردیف درست بالای کارت، دم دست شست */}
-        <div className="pointer-events-none absolute inset-x-4 bottom-[calc(var(--tab-bar-offset)+8px)] z-[500] mx-auto flex max-w-md flex-col gap-2">
           {mode === 'status' && !selected && (
             <div
               aria-label="راهنمای رنگ شلوغی خطوط"
@@ -703,11 +732,41 @@ export default function MetroMap() {
               </span>
             </div>
           )}
+        </div>
+      </header>
+
+      <div className="map-stage relative isolate flex-1">
+        {meta ? (
+          <MetroLeaflet
+            stations={stations}
+            paths={paths}
+            colorOf={colorOf}
+            lineColor={lineColor}
+            line={null}
+            selectedId={selected?.id ?? null}
+            me={me}
+            focus={focus}
+            onSelect={tapStation}
+            onPoint={tapPoint}
+            walks={walks}
+            route={route}
+            marks={marks}
+            dashed={dashed}
+            alerts={alerts}
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center text-slate-500">
+            <Loader2 className="animate-spin" size={22} />
+          </div>
+        )}
+
+        {/* پایین نقشه، بالای نوار ناوبری؛ دکمه‌ی موقعیت و زوم هم‌ردیف درست بالای کارت، دم دست شست */}
+        <div className="pointer-events-none absolute inset-x-4 bottom-[calc(var(--tab-bar-offset)+8px)] z-[500] mx-auto flex max-w-md flex-col gap-2">
           <div className="pointer-events-none flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={locate}
-              aria-label={mode === 'route' && !busOnly ? 'نزدیک‌ترین ایستگاه به من مبدأ شود' : 'نزدیک‌ترین ایستگاه به من'}
+              aria-label={mode === 'route' ? 'نزدیک‌ترین ایستگاه به من مبدأ شود' : 'نزدیک‌ترین ایستگاه به من'}
               className="pointer-events-auto app-header-pill flex h-12 w-12 items-center justify-center rounded-full text-blue-700 transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-[var(--control-focus)] focus-visible:outline-offset-2"
             >
               {busy ? <Loader2 size={20} className="animate-spin" /> : <LocateFixed size={20} />}
@@ -733,22 +792,7 @@ export default function MetroMap() {
             </div>
           </div>
           {message && <p className="pointer-events-auto rounded-2xl glass-frame glass-strong px-3 py-2 text-center text-[12px] font-bold text-slate-600 shadow">{message}</p>}
-          {selected ? <div className="pointer-events-auto">{stationCard}</div> : mode === 'status' ? null : busOnly ? (
-            <div className={`pointer-events-auto ${card}`}>
-              <label className="block text-sm font-black text-slate-900" htmlFor="brt-direction">مسیر و جهت حرکت BRT</label>
-              <select id="brt-direction" className="glass-field mt-2 min-h-11 w-full rounded-xl px-2 text-sm" value={direction}
-                onChange={e => {
-                  const id = Number(e.target.value);
-                  setDirection(id);
-                  const bounds = brtPaths.filter(p => !id || p.direction === id).flatMap(p => p.points);
-                  move({bounds,padBottom:250});
-                }}>
-                <option value={0}>همهٔ مسیرها</option>
-                {brtRoutes.map(r => <option key={r.id} value={r.id}>خط {faNum(Number(r.lineId.slice(4)))} · {r.name}</option>)}
-              </select>
-              <p className="mt-2 text-xs text-slate-600">برای دیدن مسیر، جهت را انتخاب کن. زمان سفر فقط برای مترو محاسبه می‌شود.</p>
-            </div>
-          ) : <div className="pointer-events-auto">{routePanel}</div>}
+          {selected ? <div className="pointer-events-auto">{stationCard}</div> : mode === 'status' ? null : <div className="pointer-events-auto">{routePanel}</div>}
         </div>
       </div>
     </main>

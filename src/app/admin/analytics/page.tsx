@@ -156,15 +156,17 @@ export default async function AnalyticsPage() {
         <div className="grid gap-4 lg:grid-cols-2">
           <Surface className="p-4">
             <h2 className="mb-3 font-extrabold text-slate-950">توزیع ساعتی رخدادها</h2>
-            <div className="flex h-40 items-end gap-0.5" dir="ltr">
+            <div className="flex h-44 items-end gap-0.5" dir="ltr">
               {hours.map((h) => (
-                <div key={h.h} className="flex flex-1 flex-col items-center gap-1">
-                  <div
-                    title={`${h.h}:00 — ${h.n}`}
-                    className={`w-full rounded-t ${(h.h >= 7 && h.h < 10) || (h.h >= 16 && h.h < 19) ? 'bg-rose-500' : 'bg-blue-500'}`}
-                    style={{ height: `${(h.n / maxHour) * 100}%`, minHeight: h.n ? 2 : 0 }}
-                  />
-                  {h.h % 3 === 0 && <span className="text-[9px] text-slate-400">{toFa(h.h)}</span>}
+                <div key={h.h} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+                  <div className="flex w-full flex-1 items-end">
+                    <div
+                      title={`${h.h}:00 — ${h.n}`}
+                      className={`w-full rounded-t ${(h.h >= 7 && h.h < 10) || (h.h >= 16 && h.h < 19) ? 'bg-rose-500' : 'bg-blue-500'}`}
+                      style={{ height: `${(h.n / maxHour) * 100}%`, minHeight: h.n ? 3 : 0 }}
+                    />
+                  </div>
+                  <span className="h-3 text-[9px] text-slate-400">{h.h % 3 === 0 ? toFa(h.h) : ''}</span>
                 </div>
               ))}
             </div>
@@ -173,11 +175,13 @@ export default async function AnalyticsPage() {
 
           <Surface className="p-4">
             <h2 className="mb-3 font-extrabold text-slate-950">روند روزانه (۱۴ روز)</h2>
-            <div className="flex h-40 items-end gap-1" dir="ltr">
+            <div className="flex h-44 items-end gap-1" dir="ltr">
               {days.map((d) => (
-                <div key={d.key} className="flex flex-1 flex-col items-center gap-1">
-                  <span className="text-[9px] font-bold text-slate-500">{d.n ? toFa(d.n) : ''}</span>
-                  <div className="w-full rounded-t bg-teal-500" style={{ height: `${(d.n / maxDay) * 100}%`, minHeight: d.n ? 2 : 0 }} />
+                <div key={d.key} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+                  <span className="h-3 text-[9px] font-bold text-slate-500">{d.n ? toFa(d.n) : ''}</span>
+                  <div className="flex w-full flex-1 items-end">
+                    <div className="w-full rounded-t bg-teal-500" style={{ height: `${(d.n / maxDay) * 100}%`, minHeight: d.n ? 3 : 0 }} />
+                  </div>
                   <span className="text-[9px] text-slate-400">{d.label}</span>
                 </div>
               ))}

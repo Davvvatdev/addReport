@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CircleMarker, MapContainer, Marker, Pane, Polyline, Tooltip, useMap, useMapEvents } from 'react-leaflet';
+import { CircleMarker, MapContainer, Marker, Polyline, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { MetroPath } from '@/lib/metro-guide';
@@ -156,51 +156,47 @@ export default function MetroLeaflet({
         <Events onZoom={setZoom} onEmpty={onPoint} />
 
         {/* خطوط: یک لایه‌ی سفید زیر هر خط تا روی نقشه خوانا باشد؛ BRT زیر مترو کشیده می‌شود */}
-        <Pane name="network-halo" style={{ zIndex: 380, pointerEvents: 'none' }}>
-          {[...paths]
-            .sort((a, b) => Number(!a.lineId.startsWith('brt-')) - Number(!b.lineId.startsWith('brt-')))
-            .map((p, i) => {
-              const isBrt = p.lineId.startsWith('brt-');
-              return (
-                <Polyline
-                  key={`halo-${p.lineId}-${i}`}
-                  positions={p.points}
-                  pathOptions={{
-                    color: '#ffffff',
-                    weight: isBrt ? 5.5 : 9.5,
-                    opacity: dim([p.lineId]) ? 0.25 : isBrt ? 0.72 : 0.92,
-                    lineCap: 'round',
-                    lineJoin: 'round',
-                  }}
-                  interactive={false}
-                />
-              );
-            })}
-        </Pane>
-        <Pane name="network-line" style={{ zIndex: 390, pointerEvents: 'none' }}>
-          {[...paths]
-            .sort((a, b) => Number(!a.lineId.startsWith('brt-')) - Number(!b.lineId.startsWith('brt-')))
-            .map((p, i) => {
-              const isBrt = p.lineId.startsWith('brt-');
-              const noLive = Boolean(dashed?.(p.lineId));
-              // خطوط پیوسته و صاف (بدون خط‌چین) تا نقطهٔ ایستگاه‌ها کاملاً خوانا بمانند؛ تفکیک مترو و BRT با ضخامت، رنگ و شکل ایستگاه است
-              const baseOpacity = isBrt ? (noLive ? 0.68 : 0.85) : noLive ? 0.78 : 1;
-              return (
-                <Polyline
-                  key={`line-${p.lineId}-${i}`}
-                  positions={p.points}
-                  pathOptions={{
-                    color: lineColor(p.lineId),
-                    weight: isBrt ? 3 : 5.5,
-                    opacity: dim([p.lineId]) ? 0.18 : baseOpacity,
-                    lineCap: 'round',
-                    lineJoin: 'round',
-                  }}
-                  interactive={false}
-                />
-              );
-            })}
-        </Pane>
+        {[...paths]
+          .sort((a, b) => Number(!a.lineId.startsWith('brt-')) - Number(!b.lineId.startsWith('brt-')))
+          .map((p, i) => {
+            const isBrt = p.lineId.startsWith('brt-');
+            return (
+              <Polyline
+                key={`halo-${p.lineId}-${i}`}
+                positions={p.points}
+                pathOptions={{
+                  color: '#ffffff',
+                  weight: isBrt ? 5.5 : 9.5,
+                  opacity: dim([p.lineId]) ? 0.25 : isBrt ? 0.72 : 0.92,
+                  lineCap: 'round',
+                  lineJoin: 'round',
+                }}
+                interactive={false}
+              />
+            );
+          })}
+        {[...paths]
+          .sort((a, b) => Number(!a.lineId.startsWith('brt-')) - Number(!b.lineId.startsWith('brt-')))
+          .map((p, i) => {
+            const isBrt = p.lineId.startsWith('brt-');
+            const noLive = Boolean(dashed?.(p.lineId));
+            // خطوط پیوسته و صاف (بدون خط‌چین) تا نقطهٔ ایستگاه‌ها کاملاً خوانا بمانند؛ تفکیک مترو و BRT با ضخامت، رنگ و شکل ایستگاه است
+            const baseOpacity = isBrt ? (noLive ? 0.68 : 0.85) : noLive ? 0.78 : 1;
+            return (
+              <Polyline
+                key={`line-${p.lineId}-${i}`}
+                positions={p.points}
+                pathOptions={{
+                  color: lineColor(p.lineId),
+                  weight: isBrt ? 3 : 5.5,
+                  opacity: dim([p.lineId]) ? 0.18 : baseOpacity,
+                  lineCap: 'round',
+                  lineJoin: 'round',
+                }}
+                interactive={false}
+              />
+            );
+          })}
 
         {/* مسیر پیشنهادی روی همه‌ی خطوط */}
         {route?.map((r, i) => (

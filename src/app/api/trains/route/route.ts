@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
-import { RouteError, planRoute } from '@/lib/train-route';
+import { RouteError } from '@/lib/train-route';
+import { planMultimodalRoute, type RouteNetwork } from '@/lib/multimodal-route';
 import { getCrowdingBoard } from '@/lib/crowding-server';
 import { lineHeadline } from '@/lib/crowding';
 import { stationKey, type DayKey, type LegCrowding, type RouteAlert, type RouteMode, type RoutePlan } from '@/lib/train-format';
@@ -11,7 +12,7 @@ const EQUIPMENT_SUBS = new Set(['3-1', '3-2', '3-7', '3-14', '3-15']);
 
 /**
  * GET /api/trains/route?from=<stationId>&to=<stationId>[&mode=fastest|fewest][&day=sw|th|fr][&time=HH:MM][&walk=<min>]
- * مسیر مترو بین دو ایستگاه با قطار مشخص هر تکه از روی جدول رسمی حرکت + وضعیت زنده شلوغی و اختلال‌ها.
+ * مسیر مترو و ترکیبی مترو+BRT بین دو ایستگاه + وضعیت زنده شلوغی و اختلال‌ها.
  */
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -19,18 +20,52 @@ export async function GET(req: Request) {
   const to = url.searchParams.get('to');
   if (!from || !to) return Response.json({ error: 'from و to لازم است' }, { status: 400 });
 
-  const stations = await prisma.station.findMany({ where: { id: { in: [from, to] } }, select: { id: true, name: true } });
-  const o = stations.find((s) => s.id === from);
-  const d = stations.find((s) => s.id === to);
+  const [allStations, allLines] = await Promise.all([
+    prisma.station.findMany({
+      select: { id: true, name: true, lines: true, lat: true, lng: true, sortOrder: true, lineOrders: true },
+    }),
+    prisma.line.findMany({ select: { id: true, name: true, mode: true, color: true } }),
+  ]);
+
+  const o = allStations.find((s) => s.id === from);
+  const d = allStations.find((s) => s.id === to);
   if (!o || !d) return Response.json({ error: 'ایستگاه پیدا نشد' }, { status: 404 });
 
-  const mode = (url.searchParams.get('mode') === 'fewest' ? 'fewest' : 'fastest') as RouteMode;
+  const rawMode = url.searchParams.get('mode');
+  const mode: RouteMode = rawMode === 'fewest' ? 'fewest' : rawMode === 'accessible' ? 'accessible' : 'fastest';
+  const rawNet = url.searchParams.get('network');
+  const network: RouteNetwork = rawNet === 'metro' ? 'metro' : rawNet === 'brt' ? 'brt' : 'both';
   const askedDay = url.searchParams.get('day') as DayKey | null;
   const time = url.searchParams.get('time') ?? undefined;
   const walkMin = Number(url.searchParams.get('walk')) || 0;
 
   try {
-    const plan = planRoute(o.name, d.name, { mode, day: askedDay && DAYS.includes(askedDay) ? askedDay : undefined, time, walkMin });
+    const since24h = new Date(Date.now() - 24 * 36e5);
+    const since6h = new Date(Date.now() - 6 * 36e5);
+
+    // در حالت دسترس‌پذیر، ایستگاه‌هایی که گزارش باز خرابی آسانسور/پله‌برقی/ویلچر دارند را برای تعویض خط جریمه می‌کنیم
+    let avoidStationKeys: Set<string> | undefined;
+    if (mode === 'accessible') {
+      const brokenEq = await prisma.report.findMany({
+        where: {
+          createdAt: { gte: since24h },
+          status: { notIn: ['resolved', 'rejected'] },
+          stationId: { not: null },
+          subcategoryId: { in: ['3-1', '3-2', '3-7'] },
+        },
+        select: { station: { select: { name: true } } },
+      });
+      avoidStationKeys = new Set(brokenEq.map((r) => r.station?.name).filter(Boolean).map((n) => stationKey(n!)));
+    }
+
+    const plan = planMultimodalRoute(o, d, allStations, allLines, {
+      mode,
+      day: askedDay && DAYS.includes(askedDay) ? askedDay : undefined,
+      time,
+      walkMin,
+      avoidStationKeys,
+      network,
+    });
     const legLineIds = [...new Set(plan.legs.map((l) => l.lineId))];
     // ایستگاه‌های کلیدی مسیر (مبدأ، مقصد، و ایستگاه‌های تعویض خط)
     const keyStationNames = new Set<string>();
@@ -40,14 +75,7 @@ export async function GET(req: Request) {
       if (last) keyStationNames.add(stationKey(last));
     }
 
-    const since24h = new Date(Date.now() - 24 * 36e5);
-    const since6h = new Date(Date.now() - 6 * 36e5);
-
-    const [lines, crowdBoard, recentReports] = await Promise.all([
-      prisma.line.findMany({
-        where: { id: { in: legLineIds } },
-        select: { id: true, name: true, color: true },
-      }),
+    const [crowdBoard, recentReports] = await Promise.all([
       plan.timeGiven ? Promise.resolve([]) : getCrowdingBoard(),
       plan.timeGiven
         ? Promise.resolve([])
@@ -71,7 +99,6 @@ export async function GET(req: Request) {
           }),
     ]);
 
-    const byId = new Map(lines.map((l) => [l.id, l]));
     const crowdByLine = new Map(crowdBoard.map((c) => [c.lineId, c]));
 
     const crowdingForLeg = (lineId: string, towards: string): LegCrowding | null => {
@@ -122,8 +149,6 @@ export async function GET(req: Request) {
       destinationId: d.id,
       legs: plan.legs.map((l) => ({
         ...l,
-        lineName: byId.get(l.lineId)?.name ?? null,
-        lineColor: byId.get(l.lineId)?.color ?? null,
         crowding: crowdingForLeg(l.lineId, l.towards),
       })),
       alerts,
