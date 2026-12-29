@@ -1,5 +1,8 @@
 import { prisma } from '@/lib/prisma';
+import metroCoordsData from '@/data/metro-coords.json';
 import { RouteError } from '@/lib/train-route';
+
+const METRO_COORDS = metroCoordsData as unknown as Record<string, [number, number]>;
 import { planMultimodalRoute, type RouteNetwork } from '@/lib/multimodal-route';
 import { getCrowdingBoard } from '@/lib/crowding-server';
 import { lineHeadline } from '@/lib/crowding';
@@ -20,12 +23,16 @@ export async function GET(req: Request) {
   const to = url.searchParams.get('to');
   if (!from || !to) return Response.json({ error: 'from و to لازم است' }, { status: 400 });
 
-  const [allStations, allLines] = await Promise.all([
+  const [rawStations, allLines] = await Promise.all([
     prisma.station.findMany({
       select: { id: true, name: true, lines: true, lat: true, lng: true, sortOrder: true, lineOrders: true },
     }),
     prisma.line.findMany({ select: { id: true, name: true, mode: true, color: true } }),
   ]);
+  const allStations = rawStations.map((s) => {
+    const verified = METRO_COORDS[s.id];
+    return verified ? { ...s, lat: verified[0], lng: verified[1] } : s;
+  });
 
   const o = allStations.find((s) => s.id === from);
   const d = allStations.find((s) => s.id === to);

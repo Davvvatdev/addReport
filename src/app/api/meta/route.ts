@@ -1,5 +1,8 @@
 import { prisma } from '@/lib/prisma';
+import metroCoordsData from '@/data/metro-coords.json';
 import type { Meta, Mode } from '@/lib/types';
+
+const METRO_COORDS = metroCoordsData as unknown as Record<string, [number, number]>;
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -45,7 +48,16 @@ export async function GET() {
         lineIds = JSON.parse(s.lines);
         lineOrders = JSON.parse(s.lineOrders);
       } catch {}
-      return { id: s.id, name: s.name, lineIds, lineOrders, lat: s.lat, lng: s.lng, isInterchange: s.isInterchange };
+      const verified = METRO_COORDS[s.id];
+      return {
+        id: s.id,
+        name: s.name,
+        lineIds,
+        lineOrders,
+        lat: verified ? verified[0] : s.lat,
+        lng: verified ? verified[1] : s.lng,
+        isInterchange: s.isInterchange,
+      };
     }),
   };
 

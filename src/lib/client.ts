@@ -23,7 +23,7 @@ export function getReporterToken(): string {
 export const hasConsented = () => safe(() => localStorage.getItem('consent_v1') === '1', false);
 export const setConsented = () => safe(() => localStorage.setItem('consent_v1', '1'), undefined);
 
-const META_KEY = 'meta_v1';
+const META_KEY = 'meta_v2';
 
 /** دسته‌ها/خطوط/ایستگاه‌ها: از شبکه، و در نبود آن از آخرین نسخه ذخیره‌شده */
 export async function loadMeta(): Promise<Meta | null> {

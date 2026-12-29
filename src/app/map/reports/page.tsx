@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
 import { prisma } from '@/lib/prisma';
+import metroCoordsData from '@/data/metro-coords.json';
 import MapExplorer from '@/components/map/MapExplorer';
 import type { MapPoint } from '@/components/map/types';
+
+const METRO_COORDS = metroCoordsData as unknown as Record<string, [number, number]>;
 
 export const metadata: Metadata = { title: 'نقشه گزارش‌ها | دیده‌بان حمل‌ونقل تهران' };
 export const dynamic = 'force-dynamic';
@@ -40,10 +43,15 @@ export default async function MapPage() {
     status: r.status,
     description: r.description,
     gps: r.lat != null && r.lng != null ? [r.lat, r.lng] : null,
-    station:
-      r.station?.lat != null && r.station.lng != null
-        ? { id: r.station.id, pos: [r.station.lat, r.station.lng] }
-        : null,
+    station: r.station
+      ? (() => {
+          const verified = METRO_COORDS[r.station.id];
+          if (verified) return { id: r.station.id, pos: verified };
+          return r.station.lat != null && r.station.lng != null
+            ? { id: r.station.id, pos: [r.station.lat, r.station.lng] as [number, number] }
+            : null;
+        })()
+      : null,
     stationName: r.station?.name ?? null,
     lineName: r.line?.name ?? null,
   }));
